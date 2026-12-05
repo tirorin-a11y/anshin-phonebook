@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1a365d" />
+  <title>あんしん見守り管理（子ども用）</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --navy: #1a365d;
+      --safe: #1e4620;
+      --safe-bg: #e6f4ea;
+      --danger: #c5221f;
+      --danger-bg: #fce8e6;
+      --warn: #b06000;
+      --warn-bg: #fef7e0;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --border: #d1d5db;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .icon-btn:active { opacity: 0.75; }
+
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* 連携ステータスカード */
+    .status-bar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .pill-ok { background: var(--safe-bg); color: var(--safe); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-ng { background: var(--danger-bg); color: var(--danger); }
+    .pill-info { background: var(--blue-bg); color: var(--blue); }
+
+    .status-meta {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .restore-banner {
+      margin-top: 8px;
+      background: var(--blue-bg);
+      border: 1px solid #93c5fd;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    /* タブナビ */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e5e7eb;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      color: #4b5563;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--navy);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .badge-count {
+      display: inline-block;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      min-width: 18px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* カード共通 */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+    }
+    .card-pending {
+      border-left: 5px solid #d97706;
+    }
+    .card-done {
+      opacity: 0.78;
+    }
+
+    .consult-phone {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin: 4px 0;
+    }
+    .consult-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .consult-memo {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+
+    /* ボタン */
+    button, a.btn-link {
+      font-family: inherit;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn {
+      border: none;
+      padding: 11px 8px;
+      font-size: 14px;
+      text-align: center;
+      display: inline-block;
+    }
+    .btn-safe { background: var(--safe); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-gray { background: #f3f4f6; color: #374151; border: 1px solid var(--border); }
+    .btn-blue-outline { background: #fff; color: var(--blue); border: 1.5px solid var(--blue); width: 100%; padding: 9px; font-size: 14px; }
+    .btn-navy { background: var(--navy); color: #fff; width: 100%; padding: 13px; font-size: 15px; }
+
+    /* インライン入力フォーム */
+    .inline-form {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+      margin: 8px 0 4px;
+    }
+    input[type="text"], input[type="tel"], input[type="url"], input[type="password"], input[type="email"], select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--navy); }
+
+    /* 種別トグル */
+    .kind-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .kind-opt {
+      padding: 11px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      color: #4b5563;
+    }
+    .kind-opt.sel-safe { border-color: var(--safe); background: var(--safe-bg); color: var(--safe); }
+    .kind-opt.sel-block { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+    /* 登録一覧 */
+    .entry-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .entry-item:last-child { border-bottom: none; }
+    .entry-title { font-weight: 700; font-size: 15px; }
+    .entry-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .btn-del {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #fca5a5;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 14px 4px 6px;
+    }
+    .empty-box {
+      text-align: center;
+      color: var(--muted);
+      padding: 26px 12px;
+      font-size: 14px;
+    }
+
+    /* セットアップバナー */
+    .setup-banner {
+      background: var(--warn-bg);
+      border: 2px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 200;
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 16px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 300;
+      display: none;
+      max-width: 92%;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-title">🛡️ あんしん見守り管理</div>
+    <div class="header-btns">
+      <button type="button" class="icon-btn" onclick="loadDashboard()">🔄 更新</button>
+      <button type="button" class="icon-btn" onclick="openSettings()">⚙️</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 未設定バナー -->
+    <div id="setupBanner" class="setup-banner hidden">
+      <div style="font-weight:700; margin-bottom:6px;">⚙️ はじめにポスト側GASを接続してください</div>
+      <div style="font-size:13px; margin-bottom:10px;">「あんしん電話帳ポスト」のウェブアプリURLと合言葉を設定します。</div>
+      <button type="button" class="btn btn-navy" onclick="openSettings()">接続設定をひらく</button>
+    </div>
+
+    <!-- 親スマホとの連携ステータス -->
+    <section id="statusBar" class="status-bar hidden">
+      <div class="status-row">
+        <span id="patrolPill" class="pill pill-info">確認中…</span>
+        <span id="backupPill" class="pill pill-info">バックアップ確認中</span>
+      </div>
+      <div class="status-meta">
+        <div id="patrolDetail">親システム最終巡回：—</div>
+        <div id="backupDetail">保護バックアップ：—</div>
+      </div>
+      <div id="restoreBanner" class="restore-banner hidden">
+        🔄 ブラインド復元を予約中（親側の次回巡回で自動復旧します）
+      </div>
+    </section>
+
+    <!-- タブ切り替え -->
+    <nav class="tabs">
+      <button type="button" id="tabBtnConsult" class="tab-btn active" onclick="switchTab('consult')">
+        📩 相談<span id="pendingBadge" class="badge-count hidden">0</span>
+      </button>
+      <button type="button" id="tabBtnAdd" class="tab-btn" onclick="switchTab('add')">➕ 登録</button>
+      <button type="button" id="tabBtnList" class="tab-btn" onclick="switchTab('list')">📋 一覧・緊急</button>
+    </nav>
+
+    <!-- タブ1：親からの相談ボックス -->
+    <section id="tabConsult">
+      <div id="consultContainer">
+        <div class="card empty-box">読み込み中…</div>
+      </div>
+    </section>
+
+    <!-- タブ2：スマホからクイック登録 -->
+    <section id="tabAdd" class="hidden">
+      <div class="card">
+        <div style="font-weight:700; font-size:16px; margin-bottom:10px;">親の電話帳へ番号を追加（ポスト投函）</div>
+
+        <div class="kind-toggle">
+          <button type="button" id="optSafe" class="kind-opt sel-safe" onclick="setAddKind('安全')">✅ 安全</button>
+          <button type="button" id="optBlock" class="kind-opt" onclick="setAddKind('ブロック')">⛔ ブロック</button>
+        </div>
+
+        <label class="field-label" for="addName">親の着信画面に表示する名前</label>
+        <input id="addName" type="text" placeholder="例：〇〇内科、光回線営業" />
+
+        <label class="field-label" for="addPhone">電話番号</label>
+        <div style="display:flex; gap:6px;">
+          <input id="addPhone" type="tel" inputmode="tel" placeholder="例：0166-12-3456" />
+          <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="pasteAddPhone()">📋 貼付</button>
+        </div>
+
+        <div id="addBlockModeWrap" class="hidden">
+          <label class="field-label" for="addBlockMode">ブロック方式</label>
+          <select id="addBlockMode">
+            <option value="個別警告">個別警告（⛔【出ない】付きで表示）</option>
+            <option value="まとめ無音">まとめ無音（ブロック専用連絡先に集約）</option>
+          </select>
+        </div>
+
+        <label class="field-label" for="addMemo">一言メモ（任意）</label>
+        <input id="addMemo" type="text" placeholder="例：診察券No.1234 / しつこい勧誘" />
+
+        <button type="button" id="submitAddBtn" class="btn btn-navy" style="margin-top:14px;" onclick="submitQuickAdd()">
+          ポストへ追加する（10分以内に親へ反映）
+        </button>
+      </div>
+    </section>
+
+    <!-- タブ3：登録一覧 & 緊急操作 -->
+    <section id="tabList" class="hidden">
+      <div class="card">
+        <input id="entrySearch" type="text" placeholder="🔍 名前・番号で絞り込み…" oninput="renderEntries()" />
+        <div id="entriesContainer" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:15px; margin-bottom:6px;">🛠️ メンテナンス・緊急操作</div>
+        <div style="font-size:13px; color:#6b7280; margin-bottom:10px;">
+          親が電話帳をうっかり消してしまった場合は、中身を見ずにバックアップから全件復旧できます。
+        </div>
+        <button type="button" class="btn btn-danger" style="width:100%; margin-bottom:10px;" onclick="confirmBlindRestore()">
+          🔄 ブラインド復元を予約する（ON）
+        </button>
+        <a id="sheetLinkBtn" class="btn btn-link btn-blue-outline" href="#" target="_blank" rel="noopener noreferrer">
+          📊 スプレッドシート本体（ポスト）を開く
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>⚙️ 子どもアプリ接続設定</h2>
+
+      <label class="field-label" for="cfgUrl">ポスト側GAS ウェブアプリURL</label>
+      <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label class="field-label" for="cfgToken">子どもアプリ合言葉</label>
+      <input id="cfgToken" type="password" placeholder="同期・復元コントロールの16文字" />
+
+      <div id="cfgStatus" style="font-size:13px; font-weight:700; margin-top:8px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-safe" onclick="saveSettings()">💾 保存して読み込みテスト</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #eee; margin:16px 0;" />
+
+      <label class="field-label" for="cfgEmail">📩 Gmail相談通知の受け取り先（任意）</label>
+      <div style="display:flex; gap:6px;">
+        <input id="cfgEmail" type="email" placeholder="example@gmail.com" />
+        <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveNotifyEmail()">更新</button>
+      </div>
+      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+        親が「相談する」を押すと、このGmailへ通知とこのアプリの直リンクが届きます。
+      </div>
+
+      <button type="button" class="btn btn-gray" style="width:100%; margin-top:14px;" onclick="closeSettings()">とじる</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const KEY_URL   = 'anshin_child_post_gas_url';
+    const KEY_TOKEN = 'anshin_child_post_token';
+
+    let dashboardData = null;
+    let addKind = '安全';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // URLパラメータでのワンタップ初期設定に対応（読み込み後URLから消去）
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = params.get('url');
+      const qToken = params.get('token');
+      if (qUrl && qToken) {
+        localStorage.setItem(KEY_URL, qUrl.trim());
+        localStorage.setItem(KEY_TOKEN, qToken.trim());
+        history.replaceState(null, '', window.location.pathname);
+        showToast('初期設定を読み込みました');
+      }
+
+      if (hasConfig()) {
+        loadDashboard();
+      } else {
+        document.getElementById('setupBanner').classList.remove('hidden');
+        document.getElementById('consultContainer').innerHTML =
+          '<div class="card empty-box">右上の ⚙️ から接続設定を行ってください</div>';
+      }
+    });
+
+    function getConfig() {
+      return {
+        url: (localStorage.getItem(KEY_URL) || '').trim(),
+        token: (localStorage.getItem(KEY_TOKEN) || '').trim()
+      };
+    }
+
+    function hasConfig() {
+      const c = getConfig();
+      return Boolean(c.url && c.token);
+    }
+
+    /* ========== GAS通信 ========== */
+    async function callPostGas(payload) {
+      const { url, token } = getConfig();
+      if (!url || !token) throw new Error('接続設定が未完了です');
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, token })
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('通信結果の解析に失敗しました（GASのアクセス権限「全員」を確認してください）');
+      }
+      if (!data.ok) throw new Error(data.error || '処理に失敗しました');
+      return data;
+    }
+
+    /* ========== ダッシュボード読み込み ========== */
+    async function loadDashboard() {
+      if (!hasConfig()) {
+        openSettings();
+        return;
+      }
+      document.getElementById('setupBanner').classList.add('hidden');
+      try {
+        const data = await callPostGas({ action: 'getDashboard' });
+        dashboardData = data;
+        renderStatus(data.control);
+        renderConsults(data.consults || []);
+        renderEntries();
+        if (data.sheetUrl) {
+          document.getElementById('sheetLinkBtn').href = data.sheetUrl;
+        }
+        document.getElementById('cfgEmail').value = (data.control && data.control.notifyEmail) || '';
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    /* ========== 親との連携ステータス描画 ========== */
+    function renderStatus(ctrl) {
+      const bar = document.getElementById('statusBar');
+      bar.classList.remove('hidden');
+
+      const patrolPill = document.getElementById('patrolPill');
+      const backupPill = document.getElementById('backupPill');
+      const patrolDetail = document.getElementById('patrolDetail');
+      const backupDetail = document.getElementById('backupDetail');
+      const restoreBanner = document.getElementById('restoreBanner');
+
+      // 親システム最終巡回の経過分数チェック
+      const lastDate = parseJstDate(ctrl.lastPatrol);
+      if (!lastDate) {
+        patrolPill.className = 'pill pill-warn';
+        patrolPill.textContent = '🟡 初回巡回待ち';
+        patrolDetail.textContent = '親システム最終巡回：まだ記録がありません';
+      } else {
+        const diffMin = Math.floor((Date.now() - lastDate.getTime()) / 60000);
+        if (diffMin <= 20) {
+          patrolPill.className = 'pill pill-ok';
+          patrolPill.textContent = '🟢 親スマホと連携正常';
+        } else if (diffMin <= 60) {
+          patrolPill.className = 'pill pill-warn';
+          patrolPill.textContent = '🟡 巡回やや遅延（' + diffMin + '分前）';
+        } else {
+          patrolPill.className = 'pill pill-ng';
+          patrolPill.textContent = '🔴 巡回停止の恐れ';
+        }
+        patrolDetail.textContent = '親システム最終巡回：' + ctrl.lastPatrol + (diffMin >= 0 ? '（約' + diffMin + '分前）' : '');
+      }
+
+      // 保護バックアップ状態（中身・件数は非公開のまま正常性のみ）
+      const bk = ctrl.backupStatus || '未実行';
+      if (bk.indexOf('保護停止') !== -1) {
+        backupPill.className = 'pill pill-ng';
+        backupPill.textContent = '⚠️ 連絡先急減を検知';
+      } else if (bk.indexOf('正常') !== -1) {
+        backupPill.className = 'pill pill-ok';
+        backupPill.textContent = '🛡️ 金庫バックアップ正常';
+      } else {
+        backupPill.className = 'pill pill-warn';
+        backupPill.textContent = 'バックアップ未実行';
+      }
+      backupDetail.textContent = '保護バックアップ：' + bk;
+
+      if (ctrl.restoreFlag === 'ON') {
+        restoreBanner.classList.remove('hidden');
+      } else {
+        restoreBanner.classList.add('hidden');
+      }
+    }
+
+    function parseJstDate(str) {
+      const m = String(str || '').match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+    }
+
+    /* ========== 相談ボックス描画 ========== */
+    function renderConsults(list) {
+      const container = document.getElementById('consultContainer');
+      const badge = document.getElementById('pendingBadge');
+
+      const pending = list.filter(c => c.status === '未対応');
+      const resolved = list.filter(c => c.status !== '未対応');
+
+      if (pending.length > 0) {
+        badge.textContent = pending.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="card empty-box">親からの相談はまだ届いていません 👍</div>';
+        return;
+      }
+
+      let html = '';
+
+      if (pending.length === 0) {
+        html += '<div class="card empty-box" style="padding:18px;">✅ 未対応の相談はありません</div>';
+      } else {
+        html += `<div class="section-label">未対応の相談（${pending.length}件）</div>`;
+        html += pending.map((c, idx) => renderConsultCard(c, 'p' + idx, true)).join('');
+      }
+
+      if (resolved.length > 0) {
+        html += `<div class="section-label">対応済み（直近${Math.min(resolved.length, 15)}件）</div>`;
+        html += resolved.slice(0, 15).map((c, idx) => renderConsultCard(c, 'r' + idx, false)).join('');
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderConsultCard(c, uid, isPending) {
+      const norm = String(c.phone || '').replace(/^\+81/, '0').replace(/[^0-9]/g, '');
+      const searchUrl = 'https://www.google.com/search?q=' + encodeURIComponent(norm + ' 電話番号');
+      const statusPill = isPending
+        ? '<span class="pill pill-warn">未対応</span>'
+        : `<span class="pill ${c.status === 'ブロック済' ? 'pill-ng' : 'pill-ok'}">${escapeHtml(c.status)}</span>`;
+
+      let actionHtml = '';
+      if (isPending) {
+        actionHtml = `
+          <a class="btn btn-link btn-blue-outline" href="${searchUrl}" target="_blank" rel="noopener noreferrer">
+            🌐 この番号をネットで調べる
+          </a>
+          <div class="btn-grid-3">
+            <button type="button" class="btn btn-safe" onclick="openConsultForm('${uid}', '安全')">✅ 安全</button>
+            <button type="button" class="btn btn-danger" onclick="openConsultForm('${uid}', 'ブロック')">⛔ ブロック</button>
+            <button type="button" class="btn btn-gray" onclick="openConsultForm('${uid}', '様子見')">👀 様子見</button>
+          </div>
+          <div id="form_${uid}" class="inline-form hidden" data-cid="${escapeAttr(c.consultId)}" data-mode="">
+            <div id="formTitle_${uid}" style="font-weight:700; font-size:14px;"></div>
+            <div id="nameWrap_${uid}">
+              <label class="field-label">親の着信画面に表示する名前（必須）</label>
+              <input id="name_${uid}" type="text" placeholder="例：〇〇病院 / 光回線営業" />
+            </div>
+            <div id="bmodeWrap_${uid}" class="hidden">
+              <label class="field-label">ブロック方式</label>
+              <select id="bmode_${uid}">
+                <option value="個別警告">個別警告（⛔【出ない】表示）</option>
+                <option value="まとめ無音">まとめ無音（専用連絡先に集約）</option>
+              </select>
+            </div>
+            <label class="field-label">対応メモ・返信（任意）</label>
+            <input id="reply_${uid}" type="text" placeholder="例：詐欺だから出なくてOK！" />
+            <div class="btn-grid-2">
+              <button type="button" class="btn btn-gray" onclick="closeConsultForm('${uid}')">キャンセル</button>
+              <button type="button" id="execBtn_${uid}" class="btn btn-navy" style="padding:10px;" onclick="submitConsultResolve('${uid}')">確定する</button>
+            </div>
+          </div>
+        `;
+      } else if (c.reply) {
+        actionHtml = `<div style="font-size:13px; color:#374151; margin-top:6px;">💬 対応メモ：${escapeHtml(c.reply)}</div>`;
+      }
+
+      return `
+        <div class="card ${isPending ? 'card-pending' : 'card-done'}">
+          <div class="status-row">
+            <span class="consult-meta">${escapeHtml(c.date)}</span>
+            ${statusPill}
+          </div>
+          <div class="consult-phone">${escapeHtml(c.phone)}</div>
+          <div class="consult-meta">自動判定：${escapeHtml(c.risk || '—')}</div>
+          <div class="consult-memo">親のメモ：${escapeHtml(c.parentMemo || '（なし）')}</div>
+          ${actionHtml}
+        </div>
+      `;
+    }
+
+    function openConsultForm(uid, mode) {
+      const form = document.getElementById('form_' + uid);
+      const title = document.getElementById('formTitle_' + uid);
+      const nameWrap = document.getElementById('nameWrap_' + uid);
+      const bmodeWrap = document.getElementById('bmodeWrap_' + uid);
+      const execBtn = document.getElementById('execBtn_' + uid);
+
+      form.dataset.mode = mode;
+      form.classList.remove('hidden');
+
+      if (mode === '安全') {
+        title.textContent = '✅ 安全枠として登録する';
+        title.style.color = '#1e4620';
+        nameWrap.classList.remove('hidden');
+        bmodeWrap.classList.add('hidden');
+        execBtn.className = 'btn btn-safe';
+        execBtn.textContent = '✅ 安全で登録';
+      } else if (mode === 'ブロック') {
+        title.textContent = '⛔ ブロックとして登録する';
+        title.style.color = '#c5221f';
+        nameWrap.classList.remove('hidden');
+        bmodeWrap.classList.remove('hidden');
+        execBtn.className = 'btn btn-danger';
+        execBtn.textContent = '⛔ ブロック登録';
+      } else {
+        title.textContent = '👀 様子見として記録する（電話帳へは追加しません）';
+        title.style.color = '#4b5563';
+        nameWrap.classList.add('hidden');
+        bmodeWrap.classList.add('hidden');
+        execBtn.className = 'btn btn-navy';
+        execBtn.textContent = '様子見で保存';
+      }
+    }
+
+    function closeConsultForm(uid) {
+      document.getElementById('form_' + uid).classList.add('hidden');
+    }
+
+    async function submitConsultResolve(uid) {
+      const form = document.getElementById('form_' + uid);
+      const consultId = form.dataset.cid;
+      const mode = form.dataset.mode;
+      const displayName = (document.getElementById('name_' + uid).value || '').trim();
+      const blockMode = document.getElementById('bmode_' + uid).value;
+      const reply = (document.getElementById('reply_' + uid).value || '').trim();
+
+      if ((mode === '安全' || mode === 'ブロック') && !displayName) {
+        showToast('親の画面に表示する名前を入力してください');
+        return;
+      }
+
+      const btn = document.getElementById('execBtn_' + uid);
+      btn.disabled = true;
+      btn.textContent = '処理中…';
+
+      try {
+        await callPostGas({
+          action: 'resolveConsult',
+          consultId,
+          mode,
+          displayName,
+          blockMode,
+          reply
+        });
+        showToast(mode === '様子見' ? '様子見として記録しました' : `「${mode}」として登録しました`);
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+        btn.disabled = false;
+        btn.textContent = '確定する';
+      }
+    }
+
+    /* ========== クイック登録 ========== */
+    function setAddKind(kind) {
+      addKind = kind;
+      document.getElementById('optSafe').className = 'kind-opt' + (kind === '安全' ? ' sel-safe' : '');
+      document.getElementById('optBlock').className = 'kind-opt' + (kind === 'ブロック' ? ' sel-block' : '');
+      document.getElementById('addBlockModeWrap').classList.toggle('hidden', kind !== 'ブロック');
+    }
+
+    async function pasteAddPhone() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          document.getElementById('addPhone').value = text.trim();
+          showToast('貼り付けました');
+        }
+      } catch (e) {
+        document.getElementById('addPhone').focus();
+        showToast('入力欄を長押しして貼り付けてください');
+      }
+    }
+
+    async function submitQuickAdd() {
+      const name = document.getElementById('addName').value.trim();
+      const phone = document.getElementById('addPhone').value.trim();
+      const memo = document.getElementById('addMemo').value.trim();
+      const blockMode = document.getElementById('addBlockMode').value;
+
+      if (!name || !phone) {
+        showToast('名前と電話番号を入力してください');
+        return;
+      }
+
+      const btn = document.getElementById('submitAddBtn');
+      btn.disabled = true;
+      btn.textContent = '追加しています…';
+
+      try {
+        const res = await callPostGas({
+          action: 'addEntry',
+          kind: addKind,
+          name,
+          phone,
+          memo,
+          blockMode
+        });
+        document.getElementById('addName').value = '';
+        document.getElementById('addPhone').value = '';
+        document.getElementById('addMemo').value = '';
+        showToast(`追加完了（${res.manageId}）次回巡回で親へ反映されます`);
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ポストへ追加する（10分以内に親へ反映）';
+      }
+    }
+
+    /* ========== 登録一覧 & 削除予約 ========== */
+    function renderEntries() {
+      const box = document.getElementById('entriesContainer');
+      const entries = (dashboardData && dashboardData.entries) || [];
+      const q = (document.getElementById('entrySearch').value || '').trim().toLowerCase();
+
+      const filtered = entries.filter(e => {
+        if (!q) return true;
+        return (e.name + ' ' + e.phone + ' ' + e.memo).toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<div class="empty-box" style="padding:16px;">該当する登録がありません</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(e => {
+        const kindTag = e.kind === 'ブロック'
+          ? '<span class="pill pill-ng" style="font-size:11px; padding:2px 7px;">⛔ ブロック</span>'
+          : '<span class="pill pill-ok" style="font-size:11px; padding:2px 7px;">✅ 安全</span>';
+        const isDeleting = e.status === '削除予約';
+        return `
+          <div class="entry-item">
+            <div style="min-width:0;">
+              <div>${kindTag} <span class="entry-title">${escapeHtml(e.name)}</span></div>
+              <div class="entry-sub">${escapeHtml(e.phone)} ・ ${escapeHtml(e.syncState)}</div>
+              ${e.memo ? `<div class="entry-sub">${escapeHtml(e.memo)}</div>` : ''}
+            </div>
+            ${isDeleting
+              ? '<span class="pill pill-warn" style="font-size:11px;">削除待ち</span>'
+              : `<button type="button" class="btn-del" onclick="deleteEntry('${escapeAttr(e.manageId)}', '${escapeAttr(e.name)}')">削除予約</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteEntry(manageId, name) {
+      if (!confirm(`「${name}」を削除予約にしますか？\n（次回巡回で親の電話帳から削除されます）`)) return;
+      try {
+        await callPostGas({ action: 'deleteEntry', manageId });
+        showToast('削除予約にしました');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    /* ========== ブラインド復元予約 ========== */
+    async function confirmBlindRestore() {
+      const ok = confirm(
+        '親の電話帳を最新バックアップから復元するよう予約（ON）します。\n' +
+        '※中身は子ども側へ表示されず、最大10分以内に自動復旧します。\n\n実行してよろしいですか？'
+      );
+      if (!ok) return;
+      try {
+        const res = await callPostGas({ action: 'requestRestore' });
+        showToast(res.message);
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    /* ========== タブ・設定モーダル ========== */
+    function switchTab(name) {
+      ['consult', 'add', 'list'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('tab' + cap).classList.toggle('hidden', t !== name);
+        document.getElementById('tabBtn' + cap).classList.toggle('active', t === name);
+      });
+    }
+
+    function openSettings() {
+      const c = getConfig();
+      document.getElementById('cfgUrl').value = c.url;
+      document.getElementById('cfgToken').value = c.token;
+      document.getElementById('cfgStatus').textContent = '';
+      document.getElementById('settingsModal').style.display = 'flex';
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    async function saveSettings() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const token = document.getElementById('cfgToken').value.trim();
+      const st = document.getElementById('cfgStatus');
+
+      if (!url || !token) {
+        st.style.color = '#c5221f';
+        st.textContent = 'URLと合言葉の両方を入力してください';
+        return;
+      }
+
+      localStorage.setItem(KEY_URL, url);
+      localStorage.setItem(KEY_TOKEN, token);
+      st.style.color = '#374151';
+      st.textContent = '接続テスト中…';
+
+      try {
+        await loadDashboard();
+        st.style.color = '#1e4620';
+        st.textContent = '✅ 接続成功しました！';
+        setTimeout(closeSettings, 600);
+      } catch (err) {
+        st.style.color = '#c5221f';
+        st.textContent = '❌ 接続失敗：' + err.message;
+      }
+    }
+
+    async function saveNotifyEmail() {
+      const email = document.getElementById('cfgEmail').value.trim();
+      try {
+        const res = await callPostGas({ action: 'saveNotifyEmail', email });
+        showToast(res.message);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
