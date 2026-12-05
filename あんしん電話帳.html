@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#1e4620" />
+  <title>あんしん電話帳</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #5f6368;
+      --primary: #1e4620;
+      --primary-light: #e6f4ea;
+      --danger: #c5221f;
+      --danger-light: #fce8e6;
+      --warn: #b06000;
+      --warn-light: #fef7e0;
+      --blue: #1a56db;
+      --blue-light: #e8f0fe;
+      --border: #d1d5db;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e5e7eb;
+    }
+
+    .setup-banner {
+      background: var(--warn-light);
+      border: 2px solid var(--warn);
+      color: #6b3b00;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .label-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .input-phone {
+      width: 100%;
+      font-size: 24px;
+      font-weight: 700;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      letter-spacing: 0.04em;
+      background: #fff;
+    }
+    .input-phone:focus { border-color: var(--primary); }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 15px 12px;
+      cursor: pointer;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-paste {
+      background: var(--blue-light);
+      color: var(--blue);
+      border: 2px solid #bfdbfe;
+    }
+    .btn-clear {
+      background: #f3f4f6;
+      color: #374151;
+      border: 2px solid #d1d5db;
+    }
+    .btn-check {
+      width: 100%;
+      margin-top: 12px;
+      padding: 18px;
+      font-size: 21px;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(30, 70, 32, 0.25);
+    }
+
+    /* 判定結果カード */
+    .result-card {
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      margin-bottom: 16px;
+      border: 3px solid transparent;
+    }
+    .result-safe {
+      background: var(--primary-light);
+      border-color: var(--primary);
+    }
+    .result-danger {
+      background: var(--danger-light);
+      border-color: var(--danger);
+    }
+    .result-warn {
+      background: var(--warn-light);
+      border-color: var(--warn);
+    }
+
+    .result-badge {
+      display: inline-block;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .badge-safe { background: var(--primary); }
+    .badge-danger { background: var(--danger); }
+    .badge-warn { background: var(--warn); }
+
+    .result-headline {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 4px 0 8px;
+    }
+    .result-name {
+      font-size: 22px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.85);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+    .result-memo {
+      font-size: 16px;
+      color: #374151;
+      margin-top: 6px;
+      white-space: pre-wrap;
+    }
+    .result-advice {
+      font-size: 17px;
+      margin: 10px 0 0;
+      font-weight: 600;
+    }
+
+    /* アクション群 */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn-consult {
+      background: #d97706;
+      color: #fff;
+      padding: 16px;
+      font-size: 19px;
+    }
+    .btn-web {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: #fff;
+      color: var(--blue);
+      border: 2px solid var(--blue);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .btn-reg-safe {
+      background: var(--primary);
+      color: #fff;
+      padding: 15px;
+    }
+    .btn-reg-block {
+      background: var(--danger);
+      color: #fff;
+      padding: 15px;
+    }
+
+    /* フォーム小箱 */
+    .sub-form {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+    .sub-form input, .sub-form textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 17px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* 最近の確認履歴 */
+    .history-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 4px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-num { font-weight: 700; font-size: 17px; }
+    .history-tag { font-size: 14px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .tag-safe { background: var(--primary-light); color: var(--primary); }
+    .tag-danger { background: var(--danger-light); color: var(--danger); }
+    .tag-warn { background: var(--warn-light); color: var(--warn); }
+
+    /* トースト＆ローディング */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 600;
+      z-index: 1000;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      color: #9ca3af;
+      font-size: 14px;
+      user-select: none;
+      padding: 12px;
+    }
+
+    /* 隠し設定モーダル（ご家族用） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 16px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+    }
+    .modal-box label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 12px;
+      color: #374151;
+    }
+    .modal-box input {
+      width: 100%;
+      font-size: 15px;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn-small {
+      font-size: 15px;
+      padding: 12px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>📞 あんしん電話帳</header>
+
+  <main>
+    <!-- 未設定時だけ表示されるバナー -->
+    <div id="setupBanner" class="setup-banner hidden">
+      <div style="font-weight:700; margin-bottom:8px;">⚙️ はじめの設定がまだ終わっていません</div>
+      <div style="font-size:15px; margin-bottom:12px;">ご家族の方が親GASのURLと合言葉を設定してください。</div>
+      <button class="btn-small btn-reg-safe" style="width:100%;" onclick="openSettings()">ご家族用：初期設定をひらく</button>
+    </div>
+
+    <!-- 番号入力カード -->
+    <section class="card">
+      <label class="label-title" for="phoneInput">調べたい電話番号を入れてください</label>
+      <input
+        id="phoneInput"
+        class="input-phone"
+        type="tel"
+        inputmode="tel"
+        placeholder="例：090-1234-5678"
+        autocomplete="off"
+      />
+      <div class="btn-row">
+        <button type="button" class="btn-paste" onclick="pasteFromClipboard()">📋 貼り付け</button>
+        <button type="button" class="btn-clear" onclick="clearInput()">✕ けす</button>
+      </div>
+      <button type="button" id="checkBtn" class="btn-check" onclick="checkPhone()">🔍 この番号を調べる</button>
+    </section>
+
+    <!-- 判定結果エリア -->
+    <section id="resultArea" class="hidden"></section>
+
+    <!-- 最近の確認履歴（このスマホ内のみ） -->
+    <section id="historyCard" class="card hidden">
+      <div class="history-title">最近しらべた番号</div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- 隠し設定トリガー（5回連続タップで開く） -->
+    <footer id="secretFooter" onclick="handleSecretTap()">
+      あんしん電話帳 v1.0
+    </footer>
+  </main>
+
+  <!-- ご家族用 隠し設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2>⚙️ ご家族用 接続設定</h2>
+      <p style="font-size:13px; color:#5f6368; margin:0 0 8px;">
+        親アカウントでデプロイした「親GAS ウェブアプリURL」と、金庫シートの「PARENT_TOKEN」を入力してください。
+      </p>
+
+      <label for="cfgGasUrl">親GAS ウェブアプリURL</label>
+      <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label for="cfgToken">親トークン（PARENT_TOKEN）</label>
+      <input id="cfgToken" type="password" placeholder="16文字の英数字" />
+
+      <div id="cfgStatus" style="font-size:14px; margin-top:10px; font-weight:700;"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-small btn-reg-safe" onclick="saveSettings()">💾 保存して接続テスト</button>
+        <button type="button" class="btn-small btn-paste" onclick="syncNowFromSettings()">🔄 最新の電話帳を今すぐ反映（即時同期）</button>
+        <button type="button" class="btn-small btn-clear" onclick="closeSettings()">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_URL_KEY   = 'anshin_parent_gas_url';
+    const STORAGE_TOKEN_KEY = 'anshin_parent_token';
+    const STORAGE_HIST_KEY  = 'anshin_check_history';
+
+    let currentResult = null;
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+
+    /* ========== 初期化 ========== */
+    window.addEventListener('DOMContentLoaded', () => {
+      // URLパラメータ経由での初期設定サポート（設定後すぐURLから消去）
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = params.get('url');
+      const qToken = params.get('token');
+      if (qUrl && qToken) {
+        localStorage.setItem(STORAGE_URL_KEY, qUrl.trim());
+        localStorage.setItem(STORAGE_TOKEN_KEY, qToken.trim());
+        history.replaceState(null, '', window.location.pathname);
+        showToast('初期設定を自動で読み込みました');
+      }
+
+      refreshSetupBanner();
+      renderHistory();
+
+      // Enterキーでも検索実行
+      document.getElementById('phoneInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') checkPhone();
+      });
+    });
+
+    function getConfig() {
+      return {
+        gasUrl: (localStorage.getItem(STORAGE_URL_KEY) || '').trim(),
+        token: (localStorage.getItem(STORAGE_TOKEN_KEY) || '').trim()
+      };
+    }
+
+    function refreshSetupBanner() {
+      const { gasUrl, token } = getConfig();
+      const banner = document.getElementById('setupBanner');
+      if (!gasUrl || !token) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /* ========== 入力操作 ========== */
+    async function pasteFromClipboard() {
+      const input = document.getElementById('phoneInput');
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          input.value = text.trim();
+          showToast('番号を貼り付けました');
+        } else {
+          showToast('コピーされた番号がありません');
+        }
+      } catch (e) {
+        input.focus();
+        showToast('入力欄を長押しして「貼り付け」してください');
+      }
+    }
+
+    function clearInput() {
+      document.getElementById('phoneInput').value = '';
+      document.getElementById('resultArea').classList.add('hidden');
+      document.getElementById('resultArea').innerHTML = '';
+      currentResult = null;
+      document.getElementById('phoneInput').focus();
+    }
+
+    /* ========== GAS通信共通（CORS回避のtext/plain送信） ========== */
+    async function callParentGas(payload) {
+      const { gasUrl, token } = getConfig();
+      if (!gasUrl || !token) {
+        throw new Error('初期設定が済んでいません。ご家族に設定を依頼してください。');
+      }
+
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, token })
+      });
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('通信結果の読み取りに失敗しました（GASのアクセス権限を確認してください）');
+      }
+      if (!data.ok) {
+        throw new Error(data.error || '処理に失敗しました');
+      }
+      return data;
+    }
+
+    /* ========== 電話番号の照会 ========== */
+    async function checkPhone() {
+      const raw = document.getElementById('phoneInput').value.trim();
+      if (!raw) {
+        showToast('電話番号を入力してください');
+        return;
+      }
+
+      const btn = document.getElementById('checkBtn');
+      btn.disabled = true;
+      btn.textContent = 'しらべています…';
+
+      try {
+        const res = await callParentGas({ action: 'checkNumber', phone: raw });
+        currentResult = res;
+        renderResult(res);
+        saveHistory(res);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 この番号を調べる';
+      }
+    }
+
+    function renderResult(res) {
+      const area = document.getElementById('resultArea');
+      area.classList.remove('hidden');
+
+      let cardClass = 'result-warn';
+      let badgeClass = 'badge-warn';
+      let badgeText = '未登録の番号';
+      let headline = '電話帳にない番号です';
+
+      if (res.matchType === 'ブロック済み') {
+        cardClass = 'result-danger';
+        badgeClass = 'badge-danger';
+        badgeText = '⛔ ブロック済み（危険）';
+        headline = '出ないでください！';
+      } else if (res.matchType === '安全枠' || res.matchType === '登録済み知人') {
+        cardClass = 'result-safe';
+        badgeClass = 'badge-safe';
+        badgeText = res.matchType === '安全枠' ? '✅ あんしん登録済み' : '✅ 電話帳に登録済み';
+        headline = '知っている相手です';
+      } else if (res.riskLevel === 'high') {
+        cardClass = 'result-danger';
+        badgeClass = 'badge-danger';
+        badgeText = '⚠️ 要警戒・未登録';
+        headline = '詐欺に多い番号です！';
+      }
+
+      const googleUrl = 'https://www.google.com/search?q=' + encodeURIComponent(res.normalizedPhone + ' 電話番号');
+
+      let html = `
+        <div class="result-card ${cardClass}">
+          <span class="result-badge ${badgeClass}">${escapeHtml(badgeText)}</span>
+          <div class="result-headline">${escapeHtml(headline)}</div>
+          <div style="font-size:16px; font-weight:700; color:#374151;">番号：${escapeHtml(res.inputPhone)}</div>
+      `;
+
+      if (res.matchedName) {
+        html += `
+          <div class="result-name">
+            ${escapeHtml(res.matchedName)}
+            ${res.matchedMemo ? `<div class="result-memo">${escapeHtml(res.matchedMemo)}</div>` : ''}
+          </div>
+        `;
+      } else {
+        html += `
+          <div style="margin-top:10px; font-size:15px; font-weight:700;">分類：${escapeHtml(res.riskLabel)}</div>
+          <p class="result-advice">${escapeHtml(res.riskAdvice)}</p>
+        `;
+      }
+
+      // 未登録のときだけ「相談・検索・登録」アクションを表示
+      if (res.matchType === '未登録') {
+        html += `
+          <div class="action-stack">
+            <button type="button" class="btn-consult" onclick="toggleSubForm('consultForm')">
+              📩 子どもに相談する
+            </button>
+            <div id="consultForm" class="sub-form hidden">
+              <div style="font-size:15px; font-weight:700;">どんな電話でしたか？（空欄でも送れます）</div>
+              <textarea id="consultMemo" rows="2" placeholder="例：警察を名乗っていた、心当たりがない"></textarea>
+              <button type="button" id="sendConsultBtn" class="btn-consult" style="width:100%;" onclick="submitConsult()">
+                この内容で子どもへ送る
+              </button>
+            </div>
+
+            <a class="btn-web" href="${googleUrl}" target="_blank" rel="noopener noreferrer">
+              🌐 ネットで評判をみる
+            </a>
+
+            <div class="btn-row" style="margin-top:4px;">
+              <button type="button" class="btn-reg-safe" onclick="openRegisterForm('安全')">✅ 安全で登録</button>
+              <button type="button" class="btn-reg-block" onclick="openRegisterForm('ブロック')">⛔ ブロック登録</button>
+            </div>
+
+            <div id="registerForm" class="sub-form hidden">
+              <div id="regFormTitle" style="font-size:16px; font-weight:700;"></div>
+              <input id="regName" type="text" placeholder="表示する名前（例：〇〇病院 / 怪しい営業）" />
+              <input id="regMemo" type="text" placeholder="一言メモ（任意）" />
+              <button type="button" id="submitRegBtn" style="width:100%;" onclick="submitRegister()">
+                電話帳に登録する
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      area.innerHTML = html;
+      area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function toggleSubForm(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('hidden');
+    }
+
+    let pendingRegKind = '安全';
+    function openRegisterForm(kind) {
+      pendingRegKind = kind;
+      const form = document.getElementById('registerForm');
+      const title = document.getElementById('regFormTitle');
+      const btn = document.getElementById('submitRegBtn');
+      const nameInput = document.getElementById('regName');
+
+      form.classList.remove('hidden');
+      if (kind === 'ブロック') {
+        title.textContent = '⛔ 危険な番号（ブロック）として登録';
+        title.style.color = '#c5221f';
+        btn.className = 'btn-reg-block';
+        btn.textContent = '⛔ ブロックとして登録する';
+        nameInput.placeholder = '例：怪しい営業、詐欺注意';
+      } else {
+        title.textContent = '✅ 安全な番号として登録';
+        title.style.color = '#1e4620';
+        btn.className = 'btn-reg-safe';
+        btn.textContent = '✅ 安全として登録する';
+        nameInput.placeholder = '例：〇〇病院、宅配センター';
+      }
+      nameInput.focus();
+    }
+
+    /* ========== 子どもへ相談送信 ========== */
+    async function submitConsult() {
+      if (!currentResult) return;
+      const btn = document.getElementById('sendConsultBtn');
+      const memo = document.getElementById('consultMemo').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = '送信しています…';
+
+      try {
+        const res = await callParentGas({
+          action: 'consultChild',
+          phone: currentResult.inputPhone,
+          memo: memo
+        });
+        document.getElementById('consultForm').innerHTML =
+          '<div style="color:#1e4620; font-weight:700; text-align:center; padding:8px;">✅ 子どもへ相談を送りました！連絡を待ってください。</div>';
+        showToast(res.notified ? '子どもへメール通知しました' : '相談ボックスへ送りました');
+      } catch (err) {
+        showToast(err.message);
+        btn.disabled = false;
+        btn.textContent = 'この内容で子どもへ送る';
+      }
+    }
+
+    /* ========== 親からの直接登録 ========== */
+    async function submitRegister() {
+      if (!currentResult) return;
+      const name = document.getElementById('regName').value.trim();
+      const memo = document.getElementById('regMemo').value.trim();
+      if (!name) {
+        showToast('表示する名前を入力してください');
+        return;
+      }
+
+      const btn = document.getElementById('submitRegBtn');
+      btn.disabled = true;
+      btn.textContent = '登録しています…';
+
+      try {
+        const res = await callParentGas({
+          action: 'registerFromParent',
+          kind: pendingRegKind,
+          phone: currentResult.inputPhone,
+          name: name,
+          memo: memo
+        });
+        showToast('電話帳へ登録しました：' + res.displayName);
+        // 登録後の最新状態で再判定して安心感を与える
+        await checkPhone();
+      } catch (err) {
+        showToast(err.message);
+        btn.disabled = false;
+        btn.textContent = '電話帳に登録する';
+      }
+    }
+
+    /* ========== 履歴管理（親スマホのlocalStorageのみ） ========== */
+    function saveHistory(res) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_HIST_KEY) || '[]'); } catch (e) {}
+      list = list.filter(item => item.norm !== res.normalizedPhone);
+      list.unshift({
+        phone: res.inputPhone,
+        norm: res.normalizedPhone,
+        matchType: res.matchType,
+        name: res.matchedName || res.riskLabel
+      });
+      list = list.slice(0, 6);
+      localStorage.setItem(STORAGE_HIST_KEY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_HIST_KEY) || '[]'); } catch (e) {}
+      const card = document.getElementById('historyCard');
+      const box = document.getElementById('historyList');
+      if (!list.length) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      box.innerHTML = list.map(item => {
+        let tagCls = 'tag-warn';
+        if (item.matchType === 'ブロック済み') tagCls = 'tag-danger';
+        else if (item.matchType === '安全枠' || item.matchType === '登録済み知人') tagCls = 'tag-safe';
+        return `
+          <div class="history-item" onclick="recheckHistory('${escapeAttr(item.phone)}')">
+            <div>
+              <div class="history-num">${escapeHtml(item.phone)}</div>
+              <div style="font-size:13px; color:#5f6368;">${escapeHtml(item.name)}</div>
+            </div>
+            <span class="history-tag ${tagCls}">${escapeHtml(item.matchType)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function recheckHistory(phone) {
+      document.getElementById('phoneInput').value = phone;
+      checkPhone();
+    }
+
+    /* ========== 隠し設定モーダル（5回連続タップ） ========== */
+    function handleSecretTap() {
+      secretTapCount++;
+      clearTimeout(secretTapTimer);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        openSettings();
+        return;
+      }
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1500);
+    }
+
+    function openSettings() {
+      const { gasUrl, token } = getConfig();
+      document.getElementById('cfgGasUrl').value = gasUrl;
+      document.getElementById('cfgToken').value = token;
+      document.getElementById('cfgStatus').textContent = '';
+      document.getElementById('settingsModal').style.display = 'flex';
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').style.display = 'none';
+      refreshSetupBanner();
+    }
+
+    async function saveSettings() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      const token = document.getElementById('cfgToken').value.trim();
+      const statusEl = document.getElementById('cfgStatus');
+
+      if (!url || !token) {
+        statusEl.style.color = '#c5221f';
+        statusEl.textContent = 'URLとトークンの両方を入力してください';
+        return;
+      }
+
+      localStorage.setItem(STORAGE_URL_KEY, url);
+      localStorage.setItem(STORAGE_TOKEN_KEY, token);
+      refreshSetupBanner();
+
+      statusEl.style.color = '#374151';
+      statusEl.textContent = '接続テスト中…';
+
+      try {
+        const res = await callParentGas({ action: 'ping' });
+        statusEl.style.color = '#1e4620';
+        statusEl.textContent = '✅ 接続成功！（' + res.time + '）';
+      } catch (err) {
+        statusEl.style.color = '#c5221f';
+        statusEl.textContent = '❌ 接続失敗：' + err.message;
+      }
+    }
+
+    async function syncNowFromSettings() {
+      const statusEl = document.getElementById('cfgStatus');
+      statusEl.style.color = '#374151';
+      statusEl.textContent = 'ポストから最新を同期中…';
+      try {
+        const res = await callParentGas({ action: 'syncNow' });
+        statusEl.style.color = '#1e4620';
+        statusEl.textContent = '✅ 同期完了（反映：' + res.synced + '件 / ' + res.time + '）';
+      } catch (err) {
+        statusEl.style.color = '#c5221f';
+        statusEl.textContent = '❌ 同期エラー：' + err.message;
+      }
+    }
+
+    /* ========== ユーティリティ ========== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
