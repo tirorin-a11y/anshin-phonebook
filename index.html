@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="ja">
-  
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -288,13 +287,63 @@
       text-align: center;
     }
 
+    /* フッター・有線接続バッジ */
     footer {
       text-align: center;
-      margin-top: 28px;
-      color: #9ca3af;
-      font-size: 14px;
+      margin-top: 24px;
+      color: #6b7280;
+      font-size: 12px;
       user-select: none;
-      padding: 12px;
+      padding: 12px 6px;
+    }
+    .footer-ver {
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+      color: #9ca3af;
+    }
+    .wire-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      max-width: 96%;
+      font-size: 11.5px;
+    }
+    .wire-line {
+      display: inline-block;
+      width: 24px;
+      height: 0;
+      border-top: 2px solid #16a34a;
+      flex-shrink: 0;
+    }
+    .wire-badge.wire-ok {
+      color: #166534;
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+    .wire-badge.wire-off {
+      color: #6b7280;
+    }
+    .wire-badge.wire-off .wire-line {
+      border-top: 2px dashed #9ca3af;
+    }
+    .wire-badge.wire-err {
+      color: #991b1b;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .wire-badge.wire-err .wire-line {
+      border-top: 2px dotted #dc2626;
+    }
+    .wire-name {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
     }
 
     /* 隠し設定モーダル（ご家族用） */
@@ -358,7 +407,7 @@
     <!-- 未設定時だけ表示されるバナー -->
     <div id="setupBanner" class="setup-banner hidden">
       <div style="font-weight:700; margin-bottom:8px;">⚙️ はじめの設定がまだ終わっていません</div>
-      <div style="font-size:15px; margin-bottom:12px;">ご家族の方が親GASのURLと合言葉を設定してください。</div>
+      <div style="font-size:15px; margin-bottom:12px;">ご家族の方がQRコードを読み込むか、接続設定を行ってください。</div>
       <button class="btn-small btn-reg-safe" style="width:100%;" onclick="openSettings()">ご家族用：初期設定をひらく</button>
     </div>
 
@@ -389,9 +438,14 @@
       <div id="historyList"></div>
     </section>
 
-    <!-- 隠し設定トリガー（5回連続タップで開く） -->
+    <!-- 隠し設定トリガー（5回連続タップで開く）＋ 有線接続バッジ -->
     <footer id="secretFooter" onclick="handleSecretTap()">
-      あんしん電話帳 v1.0
+      <div class="footer-ver">あんしん電話帳 v1.1</div>
+      <div id="wireBadge" class="wire-badge wire-off">
+        <span>📱</span>
+        <span class="wire-line"></span>
+        <span id="wireName" class="wire-name">🔌 未接続</span>
+      </div>
     </footer>
   </main>
 
@@ -407,7 +461,7 @@
       <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
 
       <label for="cfgToken">親トークン（PARENT_TOKEN）</label>
-      <input id="cfgToken" type="password" placeholder="16文字の英数字" />
+      <input id="cfgToken" type="password" placeholder="合言葉（英数字）" />
 
       <div id="cfgStatus" style="font-size:14px; margin-top:10px; font-weight:700;"></div>
 
@@ -425,6 +479,7 @@
     const STORAGE_URL_KEY   = 'anshin_parent_gas_url';
     const STORAGE_TOKEN_KEY = 'anshin_parent_token';
     const STORAGE_HIST_KEY  = 'anshin_check_history';
+    const STORAGE_SHEET_KEY = 'anshin_parent_sheet_name';
 
     let currentResult = null;
     let secretTapCount = 0;
@@ -432,19 +487,23 @@
 
     /* ========== 初期化 ========== */
     window.addEventListener('DOMContentLoaded', () => {
-      // URLパラメータ経由での初期設定サポート（設定後すぐURLから消去）
+      let fromQr = false;
       const params = new URLSearchParams(window.location.search);
       const qUrl = params.get('url');
       const qToken = params.get('token');
+
+      // QRコード・接続URL経由でのワンタップ初期設定（設定後すぐURLから消去）
       if (qUrl && qToken) {
         localStorage.setItem(STORAGE_URL_KEY, qUrl.trim());
         localStorage.setItem(STORAGE_TOKEN_KEY, qToken.trim());
+        localStorage.removeItem(STORAGE_SHEET_KEY);
         history.replaceState(null, '', window.location.pathname);
-        showToast('初期設定を自動で読み込みました');
+        fromQr = true;
       }
 
       refreshSetupBanner();
       renderHistory();
+      verifyConnectionOnBoot(fromQr);
 
       // Enterキーでも検索実行
       document.getElementById('phoneInput').addEventListener('keydown', (e) => {
@@ -466,6 +525,53 @@
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
+      }
+    }
+
+    /* ========== 有線接続バッジ描画 ========== */
+    function renderWireStatus(state, sheetName) {
+      const badge = document.getElementById('wireBadge');
+      const label = document.getElementById('wireName');
+      if (!badge || !label) return;
+
+      badge.className = 'wire-badge ' + (
+        state === 'ok' ? 'wire-ok' : (state === 'err' ? 'wire-err' : 'wire-off')
+      );
+
+      if (state === 'ok') {
+        label.textContent = '🔌 ' + (sheetName || '金庫シート接続済');
+      } else if (state === 'err') {
+        label.textContent = '🔌 接続エラー' + (sheetName ? '（' + sheetName + '）' : '');
+      } else {
+        label.textContent = '🔌 未接続';
+      }
+    }
+
+    async function verifyConnectionOnBoot(fromQr) {
+      const { gasUrl, token } = getConfig();
+      if (!gasUrl || !token) {
+        renderWireStatus('off', '');
+        return;
+      }
+
+      const cached = localStorage.getItem(STORAGE_SHEET_KEY) || '';
+      if (cached && !fromQr) {
+        renderWireStatus('ok', cached);
+      } else {
+        renderWireStatus('off', '');
+        if (fromQr) showToast('接続を確認しています…');
+      }
+
+      try {
+        const res = await callParentGas({ action: 'ping' });
+        if (fromQr) {
+          const sName = res.sheetName ? `「${res.sheetName}」` : '金庫シート';
+          showToast(`✅ ${sName}につながりました！`);
+        }
+      } catch (err) {
+        if (fromQr) {
+          showToast('❌ 接続失敗：' + err.message);
+        }
       }
     }
 
@@ -498,26 +604,38 @@
     async function callParentGas(payload) {
       const { gasUrl, token } = getConfig();
       if (!gasUrl || !token) {
+        renderWireStatus('off', '');
         throw new Error('初期設定が済んでいません。ご家族に設定を依頼してください。');
       }
 
-      const res = await fetch(gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...payload, token })
-      });
-
-      const text = await res.text();
-      let data;
       try {
-        data = JSON.parse(text);
-      } catch (e) {
-        throw new Error('通信結果の読み取りに失敗しました（GASのアクセス権限を確認してください）');
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, token })
+        });
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          throw new Error('通信結果の読み取りに失敗しました（GASのアクセス権限を確認してください）');
+        }
+        if (!data.ok) {
+          throw new Error(data.error || '処理に失敗しました');
+        }
+
+        const sheetName = data.sheetName || localStorage.getItem(STORAGE_SHEET_KEY) || '';
+        if (data.sheetName) {
+          localStorage.setItem(STORAGE_SHEET_KEY, data.sheetName);
+        }
+        renderWireStatus('ok', sheetName);
+        return data;
+      } catch (err) {
+        renderWireStatus('err', localStorage.getItem(STORAGE_SHEET_KEY) || '');
+        throw err;
       }
-      if (!data.ok) {
-        throw new Error(data.error || '処理に失敗しました');
-      }
-      return data;
     }
 
     /* ========== 電話番号の照会 ========== */
@@ -594,7 +712,6 @@
         `;
       }
 
-      // 未登録のときだけ「相談・検索・登録」アクションを表示
       if (res.matchType === '未登録') {
         html += `
           <div class="action-stack">
@@ -714,7 +831,6 @@
           memo: memo
         });
         showToast('電話帳へ登録しました：' + res.displayName);
-        // 登録後の最新状態で再判定して安心感を与える
         await checkPhone();
       } catch (err) {
         showToast(err.message);
@@ -808,6 +924,7 @@
 
       localStorage.setItem(STORAGE_URL_KEY, url);
       localStorage.setItem(STORAGE_TOKEN_KEY, token);
+      localStorage.removeItem(STORAGE_SHEET_KEY);
       refreshSetupBanner();
 
       statusEl.style.color = '#374151';
@@ -815,8 +932,9 @@
 
       try {
         const res = await callParentGas({ action: 'ping' });
+        const sName = res.sheetName ? `「${res.sheetName}」` : '金庫シート';
         statusEl.style.color = '#1e4620';
-        statusEl.textContent = '✅ 接続成功！（' + res.time + '）';
+        statusEl.textContent = `✅ 接続成功：${sName}につながりました！（${res.time}）`;
       } catch (err) {
         statusEl.style.color = '#c5221f';
         statusEl.textContent = '❌ 接続失敗：' + err.message;
