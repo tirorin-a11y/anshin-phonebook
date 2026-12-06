@@ -509,7 +509,7 @@
         </div>
 
         <label class="field-label" for="addMemo">一言メモ（任意）</label>
-        <input id="addMemo" type="text" placeholder="例：診察券No.1234 / しつこい勧誘" />
+        <input id="addMemo" type="text" placeholder="例：しつこい勧誘（残す場合は「永久」と記入）" />
 
         <button type="button" id="submitAddBtn" class="btn btn-navy" style="margin-top:14px;" onclick="submitQuickAdd()">
           ポストへ追加する（10分以内に親へ反映）
@@ -574,8 +574,24 @@
         <input id="cfgEmail" type="email" placeholder="example@gmail.com" />
         <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveNotifyEmail()">更新</button>
       </div>
+
       <div style="font-size:12px; color:#6b7280; margin-top:4px;">
         親が「相談する」を押すと、このGmailへ通知とこのアプリの直リンクが届きます。
+      </div>
+      <hr style="border:none; border-top:1px solid #eee; margin:16px 0;" />
+
+      <label class="field-label" for="cfgExpireDays">🧹 ブロック番号の自動整理</label>
+      <div style="display:flex; gap:6px;">
+        <select id="cfgExpireDays">
+          <option value="365">1年（365日）で自動整理</option>
+          <option value="730">2年（730日）で自動整理</option>
+          <option value="180">半年（180日）で自動整理</option>
+          <option value="0">自動整理しない（OFF）</option>
+        </select>
+        <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveAutoExpireDays()">更新</button>
+      </div>
+      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+        古いブロック番号を自動で削除予約します。残したい番号はメモに「永久」と入れてください（安全枠は対象外）。
       </div>
 
       <button type="button" class="btn btn-gray" style="width:100%; margin-top:14px;" onclick="closeSettings()">とじる</button>
@@ -748,6 +764,11 @@
           document.getElementById('sheetLinkBtn').href = data.sheetUrl;
         }
         document.getElementById('cfgEmail').value = (data.control && data.control.notifyEmail) || '';
+        const expireSel = document.getElementById('cfgExpireDays');
+        if (expireSel && data.control && data.control.autoExpireDays !== undefined) {
+          const val = String(data.control.autoExpireDays);
+          if ([...expireSel.options].some(o => o.value === val)) expireSel.value = val;
+        }
         if (fromQr) {
           const sName = data.sheetName ? `「${data.sheetName}」` : 'ポストシート';
           showToast(`✅ ${sName}につながりました！`);
@@ -1170,6 +1191,16 @@
       const email = document.getElementById('cfgEmail').value.trim();
       try {
         const res = await callPostGas({ action: 'saveNotifyEmail', email });
+        showToast(res.message);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function saveAutoExpireDays() {
+      const days = document.getElementById('cfgExpireDays').value;
+      try {
+        const res = await callPostGas({ action: 'saveAutoExpireDays', days });
         showToast(res.message);
       } catch (err) {
         showToast(err.message);
