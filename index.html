@@ -269,7 +269,7 @@
     .tag-danger { background: var(--danger-light); color: var(--danger); }
     .tag-warn { background: var(--warn-light); color: var(--warn); }
 
-    /* トースト＆ローディング */
+    /* トースト */
     .toast {
       position: fixed;
       bottom: 24px;
@@ -287,7 +287,7 @@
       text-align: center;
     }
 
-    /* フッター・有線接続バッジ */
+    /* フッター・親子フルライン有線バッジ */
     footer {
       text-align: center;
       margin-top: 24px;
@@ -303,21 +303,30 @@
     }
     .wire-badge {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 14px;
       border: 1px solid #e5e7eb;
       background: #ffffff;
-      max-width: 96%;
+      max-width: 100%;
       font-size: 11.5px;
+      line-height: 1.35;
     }
     .wire-line {
       display: inline-block;
-      width: 24px;
+      width: 18px;
       height: 0;
       border-top: 2px solid #16a34a;
       flex-shrink: 0;
+    }
+    .wire-line.line-off {
+      border-top: 2px dashed #9ca3af;
+    }
+    .wire-line.line-err {
+      border-top: 2px dotted #dc2626;
     }
     .wire-badge.wire-ok {
       color: #166534;
@@ -327,23 +336,21 @@
     .wire-badge.wire-off {
       color: #6b7280;
     }
-    .wire-badge.wire-off .wire-line {
-      border-top: 2px dashed #9ca3af;
-    }
     .wire-badge.wire-err {
       color: #991b1b;
       border-color: #fecaca;
       background: #fef2f2;
-    }
-    .wire-badge.wire-err .wire-line {
-      border-top: 2px dotted #dc2626;
     }
     .wire-name {
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 220px;
+      max-width: 155px;
+    }
+    .wire-muted {
+      color: #6b7280;
+      font-weight: 600;
     }
 
     /* 隠し設定モーダル（ご家族用） */
@@ -438,13 +445,15 @@
       <div id="historyList"></div>
     </section>
 
-    <!-- 隠し設定トリガー（5回連続タップで開く）＋ 有線接続バッジ -->
+    <!-- 隠し設定トリガー（5回連続タップで開く）＋ 親子フルライン有線バッジ -->
     <footer id="secretFooter" onclick="handleSecretTap()">
-      <div class="footer-ver">あんしん電話帳 v1.1</div>
+      <div class="footer-ver">あんしん電話帳 v1.2</div>
       <div id="wireBadge" class="wire-badge wire-off">
         <span>📱</span>
-        <span class="wire-line"></span>
+        <span id="wireLine1" class="wire-line line-off"></span>
         <span id="wireName" class="wire-name">🔌 未接続</span>
+        <span id="wireLine2" class="wire-line line-off hidden"></span>
+        <span id="wirePartner" class="wire-name wire-muted hidden">📮 ポスト未接続</span>
       </div>
     </footer>
   </main>
@@ -476,10 +485,11 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_URL_KEY   = 'anshin_parent_gas_url';
-    const STORAGE_TOKEN_KEY = 'anshin_parent_token';
-    const STORAGE_HIST_KEY  = 'anshin_check_history';
-    const STORAGE_SHEET_KEY = 'anshin_parent_sheet_name';
+    const STORAGE_URL_KEY     = 'anshin_parent_gas_url';
+    const STORAGE_TOKEN_KEY   = 'anshin_parent_token';
+    const STORAGE_HIST_KEY    = 'anshin_check_history';
+    const STORAGE_SHEET_KEY   = 'anshin_parent_sheet_name';
+    const STORAGE_PARTNER_KEY = 'anshin_parent_partner_name';
 
     let currentResult = null;
     let secretTapCount = 0;
@@ -497,6 +507,7 @@
         localStorage.setItem(STORAGE_URL_KEY, qUrl.trim());
         localStorage.setItem(STORAGE_TOKEN_KEY, qToken.trim());
         localStorage.removeItem(STORAGE_SHEET_KEY);
+        localStorage.removeItem(STORAGE_PARTNER_KEY);
         history.replaceState(null, '', window.location.pathname);
         fromQr = true;
       }
@@ -505,7 +516,6 @@
       renderHistory();
       verifyConnectionOnBoot(fromQr);
 
-      // Enterキーでも検索実行
       document.getElementById('phoneInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') checkPhone();
       });
@@ -528,10 +538,13 @@
       }
     }
 
-    /* ========== 有線接続バッジ描画 ========== */
-    function renderWireStatus(state, sheetName) {
-      const badge = document.getElementById('wireBadge');
-      const label = document.getElementById('wireName');
+    /* ========== 親子フルライン有線バッジ描画 ========== */
+    function renderWireStatus(state, sheetName, partnerName) {
+      const badge   = document.getElementById('wireBadge');
+      const line1   = document.getElementById('wireLine1');
+      const label   = document.getElementById('wireName');
+      const line2   = document.getElementById('wireLine2');
+      const partner = document.getElementById('wirePartner');
       if (!badge || !label) return;
 
       badge.className = 'wire-badge ' + (
@@ -539,26 +552,46 @@
       );
 
       if (state === 'ok') {
+        line1.className = 'wire-line';
         label.textContent = '🔌 ' + (sheetName || '金庫シート接続済');
+        line2.classList.remove('hidden');
+        partner.classList.remove('hidden');
+
+        if (partnerName) {
+          line2.className = 'wire-line';
+          partner.className = 'wire-name';
+          partner.textContent = '📮 ' + partnerName;
+        } else {
+          line2.className = 'wire-line line-off';
+          partner.className = 'wire-name wire-muted';
+          partner.textContent = '📮 ポスト未接続';
+        }
       } else if (state === 'err') {
+        line1.className = 'wire-line line-err';
         label.textContent = '🔌 接続エラー' + (sheetName ? '（' + sheetName + '）' : '');
+        line2.classList.add('hidden');
+        partner.classList.add('hidden');
       } else {
+        line1.className = 'wire-line line-off';
         label.textContent = '🔌 未接続';
+        line2.classList.add('hidden');
+        partner.classList.add('hidden');
       }
     }
 
     async function verifyConnectionOnBoot(fromQr) {
       const { gasUrl, token } = getConfig();
       if (!gasUrl || !token) {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         return;
       }
 
-      const cached = localStorage.getItem(STORAGE_SHEET_KEY) || '';
-      if (cached && !fromQr) {
-        renderWireStatus('ok', cached);
+      const cachedSheet   = localStorage.getItem(STORAGE_SHEET_KEY) || '';
+      const cachedPartner = localStorage.getItem(STORAGE_PARTNER_KEY) || '';
+      if (cachedSheet && !fromQr) {
+        renderWireStatus('ok', cachedSheet, cachedPartner);
       } else {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         if (fromQr) showToast('接続を確認しています…');
       }
 
@@ -604,7 +637,7 @@
     async function callParentGas(payload) {
       const { gasUrl, token } = getConfig();
       if (!gasUrl || !token) {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         throw new Error('初期設定が済んでいません。ご家族に設定を依頼してください。');
       }
 
@@ -630,10 +663,16 @@
         if (data.sheetName) {
           localStorage.setItem(STORAGE_SHEET_KEY, data.sheetName);
         }
-        renderWireStatus('ok', sheetName);
+        let partnerName = localStorage.getItem(STORAGE_PARTNER_KEY) || '';
+        if (typeof data.partnerName === 'string') {
+          partnerName = data.partnerName;
+          localStorage.setItem(STORAGE_PARTNER_KEY, partnerName);
+        }
+
+        renderWireStatus('ok', sheetName, partnerName);
         return data;
       } catch (err) {
-        renderWireStatus('err', localStorage.getItem(STORAGE_SHEET_KEY) || '');
+        renderWireStatus('err', localStorage.getItem(STORAGE_SHEET_KEY) || '', '');
         throw err;
       }
     }
@@ -925,6 +964,7 @@
       localStorage.setItem(STORAGE_URL_KEY, url);
       localStorage.setItem(STORAGE_TOKEN_KEY, token);
       localStorage.removeItem(STORAGE_SHEET_KEY);
+      localStorage.removeItem(STORAGE_PARTNER_KEY);
       refreshSetupBanner();
 
       statusEl.style.color = '#374151';
@@ -933,8 +973,9 @@
       try {
         const res = await callParentGas({ action: 'ping' });
         const sName = res.sheetName ? `「${res.sheetName}」` : '金庫シート';
+        const pInfo = res.partnerName ? ` ⇄「${res.partnerName}」` : '';
         statusEl.style.color = '#1e4620';
-        statusEl.textContent = `✅ 接続成功：${sName}につながりました！（${res.time}）`;
+        statusEl.textContent = `✅ 接続成功：${sName}${pInfo}（${res.time}）`;
       } catch (err) {
         statusEl.style.color = '#c5221f';
         statusEl.textContent = '❌ 接続失敗：' + err.message;

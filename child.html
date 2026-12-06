@@ -321,7 +321,7 @@
       margin-bottom: 14px;
     }
 
-    /* フッター・有線接続バッジ */
+    /* フッター・親子フルライン有線バッジ */
     .app-footer {
       max-width: 560px;
       margin: 22px auto 8px;
@@ -338,20 +338,29 @@
     }
     .wire-badge {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 14px;
       border: 1px solid #e5e7eb;
       background: #ffffff;
-      max-width: 94%;
+      max-width: 100%;
+      line-height: 1.35;
     }
     .wire-line {
       display: inline-block;
-      width: 24px;
+      width: 18px;
       height: 0;
       border-top: 2px solid #16a34a;
       flex-shrink: 0;
+    }
+    .wire-line.line-off {
+      border-top: 2px dashed #9ca3af;
+    }
+    .wire-line.line-err {
+      border-top: 2px dotted #dc2626;
     }
     .wire-badge.wire-ok {
       color: #166534;
@@ -361,23 +370,21 @@
     .wire-badge.wire-off {
       color: #6b7280;
     }
-    .wire-badge.wire-off .wire-line {
-      border-top: 2px dashed #9ca3af;
-    }
     .wire-badge.wire-err {
       color: #991b1b;
       border-color: #fecaca;
       background: #fef2f2;
-    }
-    .wire-badge.wire-err .wire-line {
-      border-top: 2px dotted #dc2626;
     }
     .wire-name {
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 220px;
+      max-width: 155px;
+    }
+    .wire-muted {
+      color: #6b7280;
+      font-weight: 600;
     }
 
     /* モーダル */
@@ -533,11 +540,13 @@
   </main>
 
   <footer class="app-footer">
-    <div class="footer-ver">あんしん見守り管理 v1.1</div>
+    <div class="footer-ver">あんしん見守り管理 v1.2</div>
     <div id="wireBadge" class="wire-badge wire-off">
       <span>📱</span>
-      <span class="wire-line"></span>
+      <span id="wireLine1" class="wire-line line-off"></span>
       <span id="wireName" class="wire-name">🔌 未接続</span>
+      <span id="wireLine2" class="wire-line line-off hidden"></span>
+      <span id="wirePartner" class="wire-name wire-muted hidden">🛡️ 親の接続待ち</span>
     </div>
   </footer>
 
@@ -576,9 +585,10 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const KEY_URL   = 'anshin_child_post_gas_url';
-    const KEY_TOKEN = 'anshin_child_post_token';
-    const KEY_SHEET = 'anshin_child_sheet_name';
+    const KEY_URL     = 'anshin_child_post_gas_url';
+    const KEY_TOKEN   = 'anshin_child_post_token';
+    const KEY_SHEET   = 'anshin_child_sheet_name';
+    const KEY_PARTNER = 'anshin_child_parent_vault_name';
 
     let dashboardData = null;
     let addKind = '安全';
@@ -594,6 +604,7 @@
         localStorage.setItem(KEY_URL, qUrl.trim());
         localStorage.setItem(KEY_TOKEN, qToken.trim());
         localStorage.removeItem(KEY_SHEET);
+        localStorage.removeItem(KEY_PARTNER);
         history.replaceState(null, '', window.location.pathname);
         fromQr = true;
       }
@@ -601,7 +612,7 @@
       if (hasConfig()) {
         loadDashboard(false, fromQr);
       } else {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         document.getElementById('setupBanner').classList.remove('hidden');
         document.getElementById('consultContainer').innerHTML =
           '<div class="card empty-box">右上の ⚙️ から接続設定を行うか、シートのQRコードを読み込んでください</div>';
@@ -620,21 +631,44 @@
       return Boolean(c.url && c.token);
     }
 
-    /* ========== 有線接続バッジ描画 ========== */
-    function renderWireStatus(state, sheetName) {
-      const badge = document.getElementById('wireBadge');
-      const label = document.getElementById('wireName');
+    /* ========== 親子フルライン有線バッジ描画 ========== */
+    function renderWireStatus(state, sheetName, partnerName) {
+      const badge   = document.getElementById('wireBadge');
+      const line1   = document.getElementById('wireLine1');
+      const label   = document.getElementById('wireName');
+      const line2   = document.getElementById('wireLine2');
+      const partner = document.getElementById('wirePartner');
       if (!badge || !label) return;
 
       badge.className = 'wire-badge ' + (
         state === 'ok' ? 'wire-ok' : (state === 'err' ? 'wire-err' : 'wire-off')
       );
+
       if (state === 'ok') {
+        line1.className = 'wire-line';
         label.textContent = '🔌 ' + (sheetName || 'ポストシート接続済');
+        line2.classList.remove('hidden');
+        partner.classList.remove('hidden');
+
+        if (partnerName) {
+          line2.className = 'wire-line';
+          partner.className = 'wire-name';
+          partner.textContent = '🛡️ ' + partnerName;
+        } else {
+          line2.className = 'wire-line line-off';
+          partner.className = 'wire-name wire-muted';
+          partner.textContent = '🛡️ 親の接続待ち';
+        }
       } else if (state === 'err') {
+        line1.className = 'wire-line line-err';
         label.textContent = '🔌 接続エラー' + (sheetName ? '（' + sheetName + '）' : '');
+        line2.classList.add('hidden');
+        partner.classList.add('hidden');
       } else {
+        line1.className = 'wire-line line-off';
         label.textContent = '🔌 未接続';
+        line2.classList.add('hidden');
+        partner.classList.add('hidden');
       }
     }
 
@@ -642,7 +676,7 @@
     async function callPostGas(payload) {
       const { url, token } = getConfig();
       if (!url || !token) {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         throw new Error('接続設定が未完了です');
       }
 
@@ -665,10 +699,17 @@
         if (data.sheetName) {
           localStorage.setItem(KEY_SHEET, data.sheetName);
         }
-        renderWireStatus('ok', sName);
+
+        let pName = localStorage.getItem(KEY_PARTNER) || '';
+        if (data.control && typeof data.control.parentVaultName === 'string') {
+          pName = data.control.parentVaultName;
+          localStorage.setItem(KEY_PARTNER, pName);
+        }
+
+        renderWireStatus('ok', sName, pName);
         return data;
       } catch (err) {
-        renderWireStatus('err', localStorage.getItem(KEY_SHEET) || '');
+        renderWireStatus('err', localStorage.getItem(KEY_SHEET) || '', '');
         throw err;
       }
     }
@@ -676,16 +717,17 @@
     /* ========== ダッシュボード読み込み ========== */
     async function loadDashboard(throwOnError = false, fromQr = false) {
       if (!hasConfig()) {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         openSettings();
         return null;
       }
 
-      const cachedName = localStorage.getItem(KEY_SHEET) || '';
+      const cachedName    = localStorage.getItem(KEY_SHEET) || '';
+      const cachedPartner = localStorage.getItem(KEY_PARTNER) || '';
       if (cachedName && !fromQr) {
-        renderWireStatus('ok', cachedName);
+        renderWireStatus('ok', cachedName, cachedPartner);
       } else {
-        renderWireStatus('off', '');
+        renderWireStatus('off', '', '');
         if (fromQr) showToast('接続を確認しています…');
       }
 
@@ -1093,14 +1135,16 @@
       localStorage.setItem(KEY_URL, url);
       localStorage.setItem(KEY_TOKEN, token);
       localStorage.removeItem(KEY_SHEET);
+      localStorage.removeItem(KEY_PARTNER);
       st.style.color = '#374151';
       st.textContent = '接続テスト中…';
 
       try {
         const data = await loadDashboard(true, false);
         const sName = (data && data.sheetName) ? `「${data.sheetName}」` : 'ポストシート';
+        const pName = (data && data.control && data.control.parentVaultName) ? ` ⇄「${data.control.parentVaultName}」` : '';
         st.style.color = '#1e4620';
-        st.textContent = `✅ 接続成功：${sName}につながりました！`;
+        st.textContent = `✅ 接続成功：${sName}${pName}`;
         setTimeout(closeSettings, 900);
       } catch (err) {
         st.style.color = '#c5221f';
