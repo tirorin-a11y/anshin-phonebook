@@ -253,6 +253,21 @@
       font-size: 14px;
     }
 
+    .repeat-alert {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .repeat-alert-title {
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
     /* ボタン */
     button, a.btn-link {
       font-family: inherit;
@@ -1194,6 +1209,20 @@
         ? '<span class="pill pill-warn">未対応</span>'
         : `<span class="pill ${c.status === 'ブロック済' ? 'pill-ng' : 'pill-ok'}">${escapeHtml(c.status)}</span>`;
 
+      let repeatHtml = '';
+      if (c.pastCount && c.pastCount > 0) {
+        const total = c.pastCount + 1;
+        const lp = c.lastPast || {};
+        const prevText = `前回：${escapeHtml(lp.date || '日時不明')}【${escapeHtml(lp.status || '記録あり')}】` +
+          (lp.reply ? `「${escapeHtml(lp.reply)}」` : '');
+        repeatHtml = `
+          <div class="repeat-alert">
+            <div class="repeat-alert-title">🔁 過去にも相談あり（今回で${total}回目）</div>
+            <div>${prevText}</div>
+          </div>
+        `;
+      }
+
       let actionHtml = '';
       if (isPending) {
         actionHtml = `
@@ -1237,6 +1266,7 @@
             ${statusPill}
           </div>
           <div class="consult-phone">${escapeHtml(c.phone)}</div>
+          ${repeatHtml}
           <div class="consult-meta">自動判定：${escapeHtml(c.risk || '—')}</div>
           <div class="consult-memo">親のメモ：${escapeHtml(c.parentMemo || '（なし）')}</div>
           ${actionHtml}
