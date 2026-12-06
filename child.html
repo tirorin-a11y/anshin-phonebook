@@ -604,7 +604,7 @@
 
         <label class="field-label" for="addPhone">電話番号</label>
         <div style="display:flex; gap:6px;">
-          <input id="addPhone" type="tel" inputmode="tel" placeholder="例：0166-12-3456" />
+          <input id="addPhone" type="tel" inputmode="tel" autocomplete="new-password" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="例：0166-12-3456" />
           <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="pasteAddPhone()">📋 貼付</button>
         </div>
 
@@ -688,10 +688,10 @@
       <input id="cfgLabel" type="text" placeholder="空欄ならシート名を自動表示" />
 
       <label class="field-label" for="cfgUrl">ポスト側GAS ウェブアプリURL</label>
-      <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <input id="cfgUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" />
 
       <label class="field-label" for="cfgToken">子どもアプリ合言葉</label>
-      <input id="cfgToken" type="password" placeholder="同期・復元コントロールの16文字" />
+      <input id="cfgToken" type="text" autocomplete="off" spellcheck="false" placeholder="同期・復元コントロールの16文字" />
 
       <div id="cfgStatus" style="font-size:13px; font-weight:700; margin-top:8px;"></div>
 

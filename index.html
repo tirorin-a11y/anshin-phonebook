@@ -427,7 +427,11 @@
         type="tel"
         inputmode="tel"
         placeholder="例：090-1234-5678"
-        autocomplete="off"
+        autocomplete="new-password"
+        autocorrect="off"
+        spellcheck="false"
+        data-lpignore="true"
+        data-1p-ignore
       />
       <div class="btn-row">
         <button type="button" class="btn-paste" onclick="pasteFromClipboard()">📋 貼り付け</button>
@@ -467,10 +471,10 @@
       </p>
 
       <label for="cfgGasUrl">親GAS ウェブアプリURL</label>
-      <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <input id="cfgGasUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" />
 
       <label for="cfgToken">親トークン（PARENT_TOKEN）</label>
-      <input id="cfgToken" type="password" placeholder="合言葉（英数字）" />
+      <input id="cfgToken" type="text" autocomplete="off" spellcheck="false" placeholder="合言葉（英数字）" />
 
       <div id="cfgStatus" style="font-size:14px; margin-top:10px; font-weight:700;"></div>
 
