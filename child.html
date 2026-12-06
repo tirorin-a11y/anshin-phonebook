@@ -70,6 +70,61 @@
     }
     .icon-btn:active { opacity: 0.75; }
 
+    /* 複数人切り替えバー */
+    .profile-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 8px 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .profile-bar-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .profile-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1.5px solid var(--border);
+      background: #f9fafb;
+      color: #374151;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      max-width: 190px;
+    }
+    .profile-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .profile-chip.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+      box-shadow: 0 1px 4px rgba(26,54,93,0.28);
+    }
+    .profile-chip-add {
+      flex-shrink: 0;
+      border: 1.5px dashed #9ca3af;
+      background: #fff;
+      color: #4b5563;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
     main {
       max-width: 560px;
       margin: 0 auto;
@@ -276,6 +331,45 @@
     .kind-opt.sel-safe { border-color: var(--safe); background: var(--safe-bg); color: var(--safe); }
     .kind-opt.sel-block { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
 
+    /* 全員一括登録チェックボックス */
+    .bulk-box {
+      margin-top: 12px;
+      background: var(--blue-bg);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .bulk-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .bulk-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--navy);
+      flex-shrink: 0;
+    }
+    .bulk-sub {
+      font-size: 12px;
+      color: #4b5563;
+      margin-top: 4px;
+      padding-left: 26px;
+    }
+    .bulk-result {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     /* 登録一覧 */
     .entry-item {
       display: flex;
@@ -413,6 +507,15 @@
       border-bottom: 1px solid #eee;
       padding-bottom: 8px;
     }
+    .modal-subhead {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      background: #f3f5f8;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin: 12px 0 8px;
+    }
 
     .toast {
       position: fixed;
@@ -442,12 +545,17 @@
     </div>
   </header>
 
+  <!-- 複数人切り替えバー（2人以上登録時に自動表示） -->
+  <div id="profileBar" class="profile-bar hidden">
+    <div id="profileBarInner" class="profile-bar-inner"></div>
+  </div>
+
   <main>
     <!-- 未設定バナー -->
     <div id="setupBanner" class="setup-banner hidden">
       <div style="font-weight:700; margin-bottom:6px;">⚙️ はじめにポスト側GASを接続してください</div>
       <div style="font-size:13px; margin-bottom:10px;">シートのQRコードを読み込むか、ウェブアプリURLと合言葉を設定します。</div>
-      <button type="button" class="btn btn-navy" onclick="openSettings()">接続設定をひらく</button>
+      <button type="button" class="btn btn-navy" onclick="openSettings(true)">接続設定をひらく</button>
     </div>
 
     <!-- 親スマホとの連携ステータス -->
@@ -511,9 +619,20 @@
         <label class="field-label" for="addMemo">一言メモ（任意）</label>
         <input id="addMemo" type="text" placeholder="例：しつこい勧誘（残す場合は「永久」と記入）" />
 
+        <!-- 複数人登録時のみ表示される一括投函オプション -->
+        <div id="bulkAddWrap" class="bulk-box hidden">
+          <label class="bulk-label">
+            <input type="checkbox" id="bulkAddCheck" onchange="updateAddButtonLabel()" />
+            <span id="bulkAddText">👨‍👩‍👧 登録済みの家族全員へまとめて追加する</span>
+          </label>
+          <div class="bulk-sub">悪質な詐欺番号などを父・母・祖母の全員分まとめてガードしたい時に便利です。</div>
+        </div>
+
         <button type="button" id="submitAddBtn" class="btn btn-navy" style="margin-top:14px;" onclick="submitQuickAdd()">
           ポストへ追加する（10分以内に親へ反映）
         </button>
+
+        <div id="bulkResultBox" class="bulk-result hidden"></div>
       </div>
     </section>
 
@@ -540,7 +659,7 @@
   </main>
 
   <footer class="app-footer">
-    <div class="footer-ver">あんしん見守り管理 v1.2</div>
+    <div class="footer-ver">あんしん見守り管理 v1.3</div>
     <div id="wireBadge" class="wire-badge wire-off">
       <span>📱</span>
       <span id="wireLine1" class="wire-line line-off"></span>
@@ -555,6 +674,19 @@
     <div class="modal-box">
       <h2>⚙️ 子どもアプリ接続設定</h2>
 
+      <!-- 見守り先プロファイル切替・追加 -->
+      <div class="modal-subhead">👤 見守り先（複数人管理）</div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <select id="cfgProfileSelect" onchange="onSettingsProfileSelect()" style="flex:1;"></select>
+        <button type="button" class="btn btn-gray" style="white-space:nowrap; padding:10px;" onclick="startNewProfileInModal()">＋ 追加</button>
+      </div>
+      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+        別の家族のシートQRコードを読み込むと、自動でここに増えます。
+      </div>
+
+      <label class="field-label" for="cfgLabel">アプリ内の表示名（任意・例：母、父、祖母）</label>
+      <input id="cfgLabel" type="text" placeholder="空欄ならシート名を自動表示" />
+
       <label class="field-label" for="cfgUrl">ポスト側GAS ウェブアプリURL</label>
       <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
 
@@ -563,70 +695,173 @@
 
       <div id="cfgStatus" style="font-size:13px; font-weight:700; margin-top:8px;"></div>
 
-      <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
         <button type="button" class="btn btn-safe" onclick="saveSettings()">💾 保存して読み込みテスト</button>
+        <button type="button" id="cfgDeleteProfileBtn" class="btn btn-gray hidden" style="color:#c5221f; border-color:#fca5a5;" onclick="deleteEditingProfile()">
+          🗑️ この見守り先をアプリから外す
+        </button>
       </div>
 
-      <hr style="border:none; border-top:1px solid #eee; margin:16px 0;" />
+      <!-- シート側設定（選択中の見守り先に対して保存） -->
+      <div id="sheetSettingsBlock">
+        <div class="modal-subhead" id="sheetSettingsTitle">📮 この見守り先のシート設定</div>
 
-      <label class="field-label" for="cfgEmail">📩 Gmail相談通知の受け取り先（任意）</label>
-      <div style="display:flex; gap:6px;">
-        <input id="cfgEmail" type="email" placeholder="example@gmail.com" />
-        <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveNotifyEmail()">更新</button>
+        <label class="field-label" for="cfgEmail">📩 Gmail相談通知の受け取り先（任意）</label>
+        <div style="display:flex; gap:6px;">
+          <input id="cfgEmail" type="email" placeholder="example@gmail.com" />
+          <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveNotifyEmail()">更新</button>
+        </div>
+        <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+          親が「相談する」を押すと、このGmailへ通知とこのアプリの直リンクが届きます。
+        </div>
+
+        <hr style="border:none; border-top:1px solid #eee; margin:14px 0;" />
+
+        <label class="field-label" for="cfgExpireDays">🧹 ブロック番号の自動整理</label>
+        <div style="display:flex; gap:6px;">
+          <select id="cfgExpireDays">
+            <option value="365">1年（365日）で自動整理</option>
+            <option value="730">2年（730日）で自動整理</option>
+            <option value="180">半年（180日）で自動整理</option>
+            <option value="0">自動整理しない（OFF）</option>
+          </select>
+          <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveAutoExpireDays()">更新</button>
+        </div>
+        <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+          古いブロック番号を自動で削除予約します。残したい番号はメモに「永久」と入れてください（安全枠は対象外）。
+        </div>
       </div>
 
-      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
-        親が「相談する」を押すと、このGmailへ通知とこのアプリの直リンクが届きます。
-      </div>
-      <hr style="border:none; border-top:1px solid #eee; margin:16px 0;" />
-
-      <label class="field-label" for="cfgExpireDays">🧹 ブロック番号の自動整理</label>
-      <div style="display:flex; gap:6px;">
-        <select id="cfgExpireDays">
-          <option value="365">1年（365日）で自動整理</option>
-          <option value="730">2年（730日）で自動整理</option>
-          <option value="180">半年（180日）で自動整理</option>
-          <option value="0">自動整理しない（OFF）</option>
-        </select>
-        <button type="button" class="btn btn-gray" style="white-space:nowrap;" onclick="saveAutoExpireDays()">更新</button>
-      </div>
-      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
-        古いブロック番号を自動で削除予約します。残したい番号はメモに「永久」と入れてください（安全枠は対象外）。
-      </div>
-
-      <button type="button" class="btn btn-gray" style="width:100%; margin-top:14px;" onclick="closeSettings()">とじる</button>
+      <button type="button" class="btn btn-gray" style="width:100%; margin-top:16px;" onclick="closeSettings()">とじる</button>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
-    const KEY_URL     = 'anshin_child_post_gas_url';
-    const KEY_TOKEN   = 'anshin_child_post_token';
-    const KEY_SHEET   = 'anshin_child_sheet_name';
-    const KEY_PARTNER = 'anshin_child_parent_vault_name';
+    // 旧バージョン互換キー
+    const LEGACY_KEY_URL     = 'anshin_child_post_gas_url';
+    const LEGACY_KEY_TOKEN   = 'anshin_child_post_token';
+    const LEGACY_KEY_SHEET   = 'anshin_child_sheet_name';
+    const LEGACY_KEY_PARTNER = 'anshin_child_parent_vault_name';
 
+    // 複数人管理用キー
+    const KEY_PROFILES  = 'anshin_child_profiles_v1';
+    const KEY_ACTIVE_ID = 'anshin_child_active_profile_id';
+
+    let profiles = [];
+    let activeProfileId = '';
+    let editingProfileId = ''; // モーダルで編集中（'__NEW__' なら新規追加）
     let dashboardData = null;
     let addKind = '安全';
 
+    /* ========== プロファイル管理（移行・保存・取得） ========== */
+    function loadProfilesFromStorage() {
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(KEY_PROFILES) || '[]');
+        if (!Array.isArray(list)) list = [];
+      } catch (e) {
+        list = [];
+      }
+
+      // 旧単一保存からの自動移行
+      if (list.length === 0) {
+        const oldUrl = (localStorage.getItem(LEGACY_KEY_URL) || '').trim();
+        const oldToken = (localStorage.getItem(LEGACY_KEY_TOKEN) || '').trim();
+        if (oldUrl && oldToken) {
+          const migrated = {
+            id: createProfileId(),
+            url: oldUrl,
+            token: oldToken,
+            label: '',
+            sheetName: (localStorage.getItem(LEGACY_KEY_SHEET) || '').trim(),
+            parentVaultName: (localStorage.getItem(LEGACY_KEY_PARTNER) || '').trim()
+          };
+          list = [migrated];
+          localStorage.setItem(KEY_PROFILES, JSON.stringify(list));
+          localStorage.setItem(KEY_ACTIVE_ID, migrated.id);
+        }
+      }
+
+      profiles = list;
+      const savedActive = localStorage.getItem(KEY_ACTIVE_ID) || '';
+      if (profiles.some(p => p.id === savedActive)) {
+        activeProfileId = savedActive;
+      } else {
+        activeProfileId = profiles[0] ? profiles[0].id : '';
+        if (activeProfileId) localStorage.setItem(KEY_ACTIVE_ID, activeProfileId);
+      }
+    }
+
+    function saveProfilesToStorage() {
+      localStorage.setItem(KEY_PROFILES, JSON.stringify(profiles));
+      if (activeProfileId) {
+        localStorage.setItem(KEY_ACTIVE_ID, activeProfileId);
+      } else {
+        localStorage.removeItem(KEY_ACTIVE_ID);
+      }
+    }
+
+    function createProfileId() {
+      return 'pf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function getActiveProfile() {
+      return profiles.find(p => p.id === activeProfileId) || null;
+    }
+
+    function getProfileDisplayName(p, idx) {
+      if (!p) return '未設定';
+      if (p.label && p.label.trim()) return p.label.trim();
+      if (p.parentVaultName && p.parentVaultName.trim()) return p.parentVaultName.trim();
+      if (p.sheetName && p.sheetName.trim()) return p.sheetName.trim();
+      return '見守り先 ' + ((idx !== undefined ? idx : profiles.indexOf(p)) + 1);
+    }
+
+    function upsertProfileFromQr(url, token) {
+      const cleanUrl = url.trim();
+      const cleanToken = token.trim();
+      const existing = profiles.find(p => p.url === cleanUrl);
+      if (existing) {
+        existing.token = cleanToken;
+        activeProfileId = existing.id;
+      } else {
+        const added = {
+          id: createProfileId(),
+          url: cleanUrl,
+          token: cleanToken,
+          label: '',
+          sheetName: '',
+          parentVaultName: ''
+        };
+        profiles.push(added);
+        activeProfileId = added.id;
+      }
+      saveProfilesToStorage();
+    }
+
+    /* ========== 初期化 ========== */
     window.addEventListener('DOMContentLoaded', () => {
+      loadProfilesFromStorage();
+
       let fromQr = false;
       const params = new URLSearchParams(window.location.search);
       const qUrl = params.get('url');
       const qToken = params.get('token');
 
-      // QRコード・接続URL経由でのワンタップ初期設定（読み込み後URLから消去）
+      // QRコード・接続URL経由でのワンタップ追加／更新（読み込み後URLから消去）
       if (qUrl && qToken) {
-        localStorage.setItem(KEY_URL, qUrl.trim());
-        localStorage.setItem(KEY_TOKEN, qToken.trim());
-        localStorage.removeItem(KEY_SHEET);
-        localStorage.removeItem(KEY_PARTNER);
+        upsertProfileFromQr(qUrl, qToken);
         history.replaceState(null, '', window.location.pathname);
         fromQr = true;
       }
 
-      if (hasConfig()) {
-        loadDashboard(false, fromQr);
+      renderProfileBar();
+      updateBulkUi();
+
+      if (getActiveProfile()) {
+        loadDashboard(false, fromQr, false);
       } else {
         renderWireStatus('off', '', '');
         document.getElementById('setupBanner').classList.remove('hidden');
@@ -635,16 +870,74 @@
       }
     });
 
-    function getConfig() {
-      return {
-        url: (localStorage.getItem(KEY_URL) || '').trim(),
-        token: (localStorage.getItem(KEY_TOKEN) || '').trim()
-      };
+    /* ========== 見守り切り替えバー描画 ========== */
+    function renderProfileBar() {
+      const bar = document.getElementById('profileBar');
+      const inner = document.getElementById('profileBarInner');
+      if (profiles.length <= 1) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+
+      let html = profiles.map((p, idx) => {
+        const active = p.id === activeProfileId ? ' active' : '';
+        const name = getProfileDisplayName(p, idx);
+        return `
+          <button type="button" class="profile-chip${active}" onclick="switchProfile('${escapeAttr(p.id)}')">
+            <span>👤 ${escapeHtml(name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      html += `<button type="button" class="profile-chip-add" onclick="openSettings(true)">＋ 追加</button>`;
+      inner.innerHTML = html;
     }
 
-    function hasConfig() {
-      const c = getConfig();
-      return Boolean(c.url && c.token);
+    async function switchProfile(id) {
+      if (id === activeProfileId) return;
+      if (!profiles.some(p => p.id === id)) return;
+      activeProfileId = id;
+      saveProfilesToStorage();
+      dashboardData = null;
+
+      renderProfileBar();
+      updateBulkUi();
+      document.getElementById('bulkResultBox').classList.add('hidden');
+      document.getElementById('consultContainer').innerHTML = '<div class="card empty-box">読み込み中…</div>';
+      document.getElementById('entriesContainer').innerHTML = '';
+
+      await loadDashboard(false, false, false);
+    }
+
+    function updateBulkUi() {
+      const wrap = document.getElementById('bulkAddWrap');
+      const textEl = document.getElementById('bulkAddText');
+      const checkEl = document.getElementById('bulkAddCheck');
+      if (profiles.length >= 2) {
+        wrap.classList.remove('hidden');
+        textEl.textContent = `👨‍👩‍👧 登録済みの家族全員（${profiles.length}人）へまとめて追加する`;
+      } else {
+        wrap.classList.add('hidden');
+        if (checkEl) checkEl.checked = false;
+      }
+      updateAddButtonLabel();
+    }
+
+    function updateAddButtonLabel() {
+      const btn = document.getElementById('submitAddBtn');
+      const checkEl = document.getElementById('bulkAddCheck');
+      if (!btn) return;
+      if (profiles.length >= 2 && checkEl && checkEl.checked) {
+        btn.textContent = `家族全員（${profiles.length}人）のポストへまとめて追加する`;
+      } else {
+        const active = getActiveProfile();
+        if (active && profiles.length >= 2) {
+          btn.textContent = `「${getProfileDisplayName(active)}」へ追加する（10分以内に反映）`;
+        } else {
+          btn.textContent = 'ポストへ追加する（10分以内に親へ反映）';
+        }
+      }
     }
 
     /* ========== 親子フルライン有線バッジ描画 ========== */
@@ -688,19 +981,20 @@
       }
     }
 
-    /* ========== GAS通信 ========== */
-    async function callPostGas(payload) {
-      const { url, token } = getConfig();
-      if (!url || !token) {
-        renderWireStatus('off', '', '');
+    /* ========== GAS通信（指定プロファイル対応） ========== */
+    async function callPostGas(payload, targetProfile = null) {
+      const isBackground = Boolean(targetProfile);
+      const prof = targetProfile || getActiveProfile();
+      if (!prof || !prof.url || !prof.token) {
+        if (!isBackground) renderWireStatus('off', '', '');
         throw new Error('接続設定が未完了です');
       }
 
       try {
-        const res = await fetch(url, {
+        const res = await fetch(prof.url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ ...payload, token })
+          body: JSON.stringify({ ...payload, token: prof.token })
         });
         const text = await res.text();
         let data;
@@ -711,30 +1005,40 @@
         }
         if (!data.ok) throw new Error(data.error || '処理に失敗しました');
 
-        const sName = data.sheetName || localStorage.getItem(KEY_SHEET) || '';
-        if (data.sheetName) {
-          localStorage.setItem(KEY_SHEET, data.sheetName);
+        // プロファイルのシート名・親金庫名を最新化
+        let metaChanged = false;
+        if (data.sheetName && prof.sheetName !== data.sheetName) {
+          prof.sheetName = data.sheetName;
+          metaChanged = true;
+        }
+        if (data.control && typeof data.control.parentVaultName === 'string' && prof.parentVaultName !== data.control.parentVaultName) {
+          prof.parentVaultName = data.control.parentVaultName;
+          metaChanged = true;
+        }
+        if (metaChanged) {
+          saveProfilesToStorage();
+          renderProfileBar();
+          updateAddButtonLabel();
         }
 
-        let pName = localStorage.getItem(KEY_PARTNER) || '';
-        if (data.control && typeof data.control.parentVaultName === 'string') {
-          pName = data.control.parentVaultName;
-          localStorage.setItem(KEY_PARTNER, pName);
+        if (!isBackground) {
+          renderWireStatus('ok', prof.sheetName || '', prof.parentVaultName || '');
         }
-
-        renderWireStatus('ok', sName, pName);
         return data;
       } catch (err) {
-        renderWireStatus('err', localStorage.getItem(KEY_SHEET) || '', '');
+        if (!isBackground) {
+          renderWireStatus('err', prof.sheetName || '', '');
+        }
         throw err;
       }
     }
 
     /* ========== ダッシュボード読み込み ========== */
     async function loadDashboard(throwOnError = false, fromQr = false, isManual = false) {
-      if (!hasConfig()) {
+      const prof = getActiveProfile();
+      if (!prof) {
         renderWireStatus('off', '', '');
-        openSettings();
+        openSettings(true);
         return null;
       }
 
@@ -744,10 +1048,8 @@
         refreshBtn.textContent = '⏳ 更新中…';
       }
 
-      const cachedName    = localStorage.getItem(KEY_SHEET) || '';
-      const cachedPartner = localStorage.getItem(KEY_PARTNER) || '';
-      if (cachedName && !fromQr) {
-        renderWireStatus('ok', cachedName, cachedPartner);
+      if (prof.sheetName && !fromQr) {
+        renderWireStatus('ok', prof.sheetName, prof.parentVaultName || '');
       } else {
         renderWireStatus('off', '', '');
         if (fromQr) showToast('接続を確認しています…');
@@ -764,14 +1066,16 @@
           document.getElementById('sheetLinkBtn').href = data.sheetUrl;
         }
         document.getElementById('cfgEmail').value = (data.control && data.control.notifyEmail) || '';
+
         const expireSel = document.getElementById('cfgExpireDays');
         if (expireSel && data.control && data.control.autoExpireDays !== undefined) {
           const val = String(data.control.autoExpireDays);
           if ([...expireSel.options].some(o => o.value === val)) expireSel.value = val;
         }
+
         if (fromQr) {
           const sName = data.sheetName ? `「${data.sheetName}」` : 'ポストシート';
-          showToast(`✅ ${sName}につながりました！`);
+          showToast(`✅ ${sName}につながりました！（見守り先：${profiles.length}件）`);
         } else if (isManual) {
           const timeText = data.serverTime ? data.serverTime.slice(11, 16) : '';
           showToast(`🔄 最新に更新しました${timeText ? '（' + timeText + '）' : ''}`);
@@ -915,7 +1219,7 @@
               </select>
             </div>
             <label class="field-label">対応メモ・返信（任意）</label>
-            <input id="reply_${uid}" type="text" placeholder="例：詐欺だから出なくてOK！" />
+            <input id="reply_${uid}" type="text" placeholder="例：詐欺だから出なくてOK！（残す場合は「永久」）" />
             <div class="btn-grid-2">
               <button type="button" class="btn btn-gray" onclick="closeConsultForm('${uid}')">キャンセル</button>
               <button type="button" id="execBtn_${uid}" class="btn btn-navy" style="padding:10px;" onclick="submitConsultResolve('${uid}')">確定する</button>
@@ -1013,7 +1317,7 @@
       }
     }
 
-    /* ========== クイック登録 ========== */
+    /* ========== クイック登録（単体 / 全員一括） ========== */
     function setAddKind(kind) {
       addKind = kind;
       document.getElementById('optSafe').className = 'kind-opt' + (kind === '安全' ? ' sel-safe' : '');
@@ -1039,6 +1343,7 @@
       const phone = document.getElementById('addPhone').value.trim();
       const memo = document.getElementById('addMemo').value.trim();
       const blockMode = document.getElementById('addBlockMode').value;
+      const isBulk = profiles.length >= 2 && document.getElementById('bulkAddCheck').checked;
 
       if (!name || !phone) {
         showToast('名前と電話番号を入力してください');
@@ -1046,28 +1351,60 @@
       }
 
       const btn = document.getElementById('submitAddBtn');
+      const resultBox = document.getElementById('bulkResultBox');
+      resultBox.classList.add('hidden');
+      resultBox.innerHTML = '';
+
       btn.disabled = true;
-      btn.textContent = '追加しています…';
+      const payload = { action: 'addEntry', kind: addKind, name, phone, memo, blockMode };
 
       try {
-        const res = await callPostGas({
-          action: 'addEntry',
-          kind: addKind,
-          name,
-          phone,
-          memo,
-          blockMode
-        });
-        document.getElementById('addName').value = '';
-        document.getElementById('addPhone').value = '';
-        document.getElementById('addMemo').value = '';
-        showToast(`追加完了（${res.manageId}）次回巡回で親へ反映されます`);
-        await loadDashboard();
+        if (!isBulk) {
+          btn.textContent = '追加しています…';
+          const res = await callPostGas(payload);
+          document.getElementById('addName').value = '';
+          document.getElementById('addPhone').value = '';
+          document.getElementById('addMemo').value = '';
+          showToast(`追加完了（${res.manageId}）次回巡回で親へ反映されます`);
+          await loadDashboard();
+        } else {
+          // 登録済みの家族全員へ順次送信
+          const logs = [];
+          let okCount = 0;
+
+          for (let i = 0; i < profiles.length; i++) {
+            const p = profiles[i];
+            const pName = getProfileDisplayName(p, i);
+            btn.textContent = `送信中（${i + 1} / ${profiles.length}）：${pName}…`;
+            try {
+              const res = await callPostGas(payload, p);
+              okCount++;
+              logs.push(`✅ ${escapeHtml(pName)}：追加完了（${escapeHtml(res.manageId)}）`);
+            } catch (err) {
+              logs.push(`⚠️ ${escapeHtml(pName)}：${escapeHtml(err.message)}`);
+            }
+          }
+
+          resultBox.innerHTML =
+            `<div style="font-weight:700; margin-bottom:4px;">一括追加の結果（${okCount} / ${profiles.length}件 成功）</div>` +
+            logs.join('<br>');
+          resultBox.classList.remove('hidden');
+
+          if (okCount > 0) {
+            document.getElementById('addName').value = '';
+            document.getElementById('addPhone').value = '';
+            document.getElementById('addMemo').value = '';
+            showToast(`家族${okCount}人へ追加しました`);
+            await loadDashboard();
+          } else {
+            showToast('追加できた見守り先がありませんでした');
+          }
+        }
       } catch (err) {
         showToast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'ポストへ追加する（10分以内に親へ反映）';
+        updateAddButtonLabel();
       }
     }
 
@@ -1121,8 +1458,10 @@
 
     /* ========== ブラインド復元予約 ========== */
     async function confirmBlindRestore() {
+      const active = getActiveProfile();
+      const targetName = active ? `「${getProfileDisplayName(active)}」の` : '';
       const ok = confirm(
-        '親の電話帳を最新バックアップから復元するよう予約（ON）します。\n' +
+        `${targetName}親の電話帳を最新バックアップから復元するよう予約（ON）します。\n` +
         '※中身は子ども側へ表示されず、最大10分以内に自動復旧します。\n\n実行してよろしいですか？'
       );
       if (!ok) return;
@@ -1144,12 +1483,65 @@
       });
     }
 
-    function openSettings() {
-      const c = getConfig();
-      document.getElementById('cfgUrl').value = c.url;
-      document.getElementById('cfgToken').value = c.token;
+    function openSettings(forceNew = false) {
       document.getElementById('cfgStatus').textContent = '';
+      if (forceNew || profiles.length === 0) {
+        editingProfileId = '__NEW__';
+      } else {
+        editingProfileId = activeProfileId || profiles[0].id;
+      }
+      populateSettingsModal();
       document.getElementById('settingsModal').style.display = 'flex';
+    }
+
+    function populateSettingsModal() {
+      const sel = document.getElementById('cfgProfileSelect');
+      let opts = profiles.map((p, idx) => {
+        const name = getProfileDisplayName(p, idx);
+        return `<option value="${escapeAttr(p.id)}">${escapeHtml(name)}</option>`;
+      }).join('');
+      opts += `<option value="__NEW__">＋ 新しい見守り先を追加…</option>`;
+      sel.innerHTML = opts;
+      sel.value = editingProfileId;
+
+      const prof = profiles.find(p => p.id === editingProfileId);
+      const delBtn = document.getElementById('cfgDeleteProfileBtn');
+      const sheetBlock = document.getElementById('sheetSettingsBlock');
+      const sheetTitle = document.getElementById('sheetSettingsTitle');
+
+      if (prof) {
+        document.getElementById('cfgLabel').value = prof.label || '';
+        document.getElementById('cfgUrl').value = prof.url || '';
+        document.getElementById('cfgToken').value = prof.token || '';
+        delBtn.classList.remove('hidden');
+
+        // シート設定欄は現在表示中のアクティブプロファイル編集中のみ表示
+        if (prof.id === activeProfileId) {
+          sheetBlock.classList.remove('hidden');
+          sheetTitle.textContent = `📮「${getProfileDisplayName(prof)}」のシート設定`;
+        } else {
+          sheetBlock.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('cfgLabel').value = '';
+        document.getElementById('cfgUrl').value = '';
+        document.getElementById('cfgToken').value = '';
+        delBtn.classList.add('hidden');
+        sheetBlock.classList.add('hidden');
+      }
+    }
+
+    function onSettingsProfileSelect() {
+      editingProfileId = document.getElementById('cfgProfileSelect').value;
+      document.getElementById('cfgStatus').textContent = '';
+      populateSettingsModal();
+    }
+
+    function startNewProfileInModal() {
+      editingProfileId = '__NEW__';
+      document.getElementById('cfgStatus').textContent = '';
+      populateSettingsModal();
+      document.getElementById('cfgLabel').focus();
     }
 
     function closeSettings() {
@@ -1157,9 +1549,10 @@
     }
 
     async function saveSettings() {
-      const url = document.getElementById('cfgUrl').value.trim();
+      const label = document.getElementById('cfgLabel').value.trim();
+      const url   = document.getElementById('cfgUrl').value.trim();
       const token = document.getElementById('cfgToken').value.trim();
-      const st = document.getElementById('cfgStatus');
+      const st    = document.getElementById('cfgStatus');
 
       if (!url || !token) {
         st.style.color = '#c5221f';
@@ -1167,23 +1560,92 @@
         return;
       }
 
-      localStorage.setItem(KEY_URL, url);
-      localStorage.setItem(KEY_TOKEN, token);
-      localStorage.removeItem(KEY_SHEET);
-      localStorage.removeItem(KEY_PARTNER);
+      let target;
+      if (editingProfileId === '__NEW__') {
+        const dup = profiles.find(p => p.url === url);
+        if (dup) {
+          dup.label = label || dup.label;
+          dup.token = token;
+          target = dup;
+        } else {
+          target = {
+            id: createProfileId(),
+            url,
+            token,
+            label,
+            sheetName: '',
+            parentVaultName: ''
+          };
+          profiles.push(target);
+        }
+      } else {
+        target = profiles.find(p => p.id === editingProfileId);
+        if (!target) return;
+        const urlChanged = target.url !== url;
+        target.label = label;
+        target.url = url;
+        target.token = token;
+        if (urlChanged) {
+          target.sheetName = '';
+          target.parentVaultName = '';
+        }
+      }
+
+      activeProfileId = target.id;
+      editingProfileId = target.id;
+      saveProfilesToStorage();
+      renderProfileBar();
+      updateBulkUi();
+
       st.style.color = '#374151';
       st.textContent = '接続テスト中…';
 
       try {
-        const data = await loadDashboard(true, false);
+        const data = await loadDashboard(true, false, false);
         const sName = (data && data.sheetName) ? `「${data.sheetName}」` : 'ポストシート';
         const pName = (data && data.control && data.control.parentVaultName) ? ` ⇄「${data.control.parentVaultName}」` : '';
         st.style.color = '#1e4620';
         st.textContent = `✅ 接続成功：${sName}${pName}`;
+        populateSettingsModal();
         setTimeout(closeSettings, 900);
       } catch (err) {
         st.style.color = '#c5221f';
         st.textContent = '❌ 接続失敗：' + err.message;
+      }
+    }
+
+    async function deleteEditingProfile() {
+      const idx = profiles.findIndex(p => p.id === editingProfileId);
+      if (idx === -1) return;
+      const name = getProfileDisplayName(profiles[idx], idx);
+      const ok = confirm(
+        `「${name}」をこのアプリの表示リストから外しますか？\n` +
+        '※スプレッドシートや親の電話帳データは消えません。QRコードを読めばいつでも再登録できます。'
+      );
+      if (!ok) return;
+
+      profiles.splice(idx, 1);
+      if (activeProfileId === editingProfileId) {
+        activeProfileId = profiles[0] ? profiles[0].id : '';
+      }
+      saveProfilesToStorage();
+      renderProfileBar();
+      updateBulkUi();
+
+      if (activeProfileId) {
+        editingProfileId = activeProfileId;
+        populateSettingsModal();
+        await loadDashboard(false, false, false);
+        showToast(`「${name}」をリストから外しました`);
+      } else {
+        closeSettings();
+        renderWireStatus('off', '', '');
+        document.getElementById('statusBar').classList.add('hidden');
+        document.getElementById('setupBanner').classList.remove('hidden');
+        document.getElementById('consultContainer').innerHTML =
+          '<div class="card empty-box">右上の ⚙️ から接続設定を行うか、シートのQRコードを読み込んでください</div>';
+        document.getElementById('entriesContainer').innerHTML = '';
+        showToast(`「${name}」をリストから外しました`);
       }
     }
 
