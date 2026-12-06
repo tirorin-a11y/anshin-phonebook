@@ -437,7 +437,7 @@
   <header>
     <div class="header-title">🛡️ あんしん見守り管理</div>
     <div class="header-btns">
-      <button type="button" class="icon-btn" onclick="loadDashboard()">🔄 更新</button>
+      <button type="button" id="refreshBtn" class="icon-btn" onclick="loadDashboard(false, false, true)">🔄 更新</button>
       <button type="button" class="icon-btn" onclick="openSettings()">⚙️</button>
     </div>
   </header>
@@ -715,11 +715,17 @@
     }
 
     /* ========== ダッシュボード読み込み ========== */
-    async function loadDashboard(throwOnError = false, fromQr = false) {
+    async function loadDashboard(throwOnError = false, fromQr = false, isManual = false) {
       if (!hasConfig()) {
         renderWireStatus('off', '', '');
         openSettings();
         return null;
+      }
+
+      const refreshBtn = document.getElementById('refreshBtn');
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '⏳ 更新中…';
       }
 
       const cachedName    = localStorage.getItem(KEY_SHEET) || '';
@@ -745,12 +751,20 @@
         if (fromQr) {
           const sName = data.sheetName ? `「${data.sheetName}」` : 'ポストシート';
           showToast(`✅ ${sName}につながりました！`);
+        } else if (isManual) {
+          const timeText = data.serverTime ? data.serverTime.slice(11, 16) : '';
+          showToast(`🔄 最新に更新しました${timeText ? '（' + timeText + '）' : ''}`);
         }
         return data;
       } catch (err) {
         if (throwOnError) throw err;
         showToast((fromQr ? '❌ 接続失敗：' : '') + err.message);
         return null;
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = '🔄 更新';
+        }
       }
     }
 
