@@ -1,0 +1,17 @@
+{
+  "id": "./index.html",
+  "name": "相談でんわ",
+  "short_name": "相談でんわ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1e4620",
+  "theme_color": "#1e4620",
+  "icons": [
+    {
+      "src": "./icon-parent.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
