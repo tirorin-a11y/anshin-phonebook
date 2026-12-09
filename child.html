@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#1a365d" />
-  <title>親守り</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#1a365d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="親守り" />
+  <title>親守り</title>
   <link rel="icon" type="image/png" href="./icon-child.png" />
   <link rel="apple-touch-icon" href="./icon-child.png" />
   <link rel="manifest" href="./manifest-child.json" />
+  <!--
+    親守り（おやもり）子ども用管理アプリ
+    Copyright (c) 2026 親守り. All Rights Reserved.
+    本ソフトウェアおよびライセンス認証機能の無断複製・改変・回避・再配布を禁じます。
+  -->
   <style>
     :root {
       --bg: #f3f5f8;
@@ -559,7 +563,7 @@
 </head>
 <body>
   <header>
-    <div class="header-title">🛡️ あんしん見守り管理</div>
+    <div class="header-title">🛡️ 親守り</div>
     <div class="header-btns">
       <button type="button" id="refreshBtn" class="icon-btn" onclick="loadDashboard(false, false, true)">🔄 更新</button>
       <button type="button" class="icon-btn" onclick="openSettings()">⚙️</button>
@@ -680,7 +684,7 @@
   </main>
 
   <footer class="app-footer">
-    <div class="footer-ver">あんしん見守り管理 v1.3</div>
+    <div class="footer-ver">親守り v1.4</div>
     <div id="wireBadge" class="wire-badge wire-off">
       <span>📱</span>
       <span id="wireLine1" class="wire-line line-off"></span>
@@ -693,7 +697,7 @@
   <!-- 設定モーダル -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal-box">
-      <h2>⚙️ 子どもアプリ接続設定</h2>
+      <h2>⚙️ 親守り 接続設定</h2>
 
       <!-- 見守り先プロファイル切替・追加 -->
       <div class="modal-subhead">👤 見守り先（複数人管理）</div>
@@ -713,6 +717,12 @@
 
       <label class="field-label" for="cfgToken">子どもアプリ合言葉</label>
       <input id="cfgToken" type="text" autocomplete="off" spellcheck="false" placeholder="同期・復元コントロールの16文字" />
+
+      <label class="field-label" for="cfgLicenseKey">ライセンスキー（QR読込で自動入力）</label>
+      <input id="cfgLicenseKey" type="text" autocomplete="off" spellcheck="false" placeholder="OYM-XXXX-XXXX" />
+
+      <label class="field-label" for="cfgSheetId">ポストのシートID（QR読込で自動入力）</label>
+      <input id="cfgSheetId" type="text" autocomplete="off" spellcheck="false" placeholder="同期・復元コントロールの水色セルの値" />
 
       <div id="cfgStatus" style="font-size:13px; font-weight:700; margin-top:8px;"></div>
 
@@ -757,9 +767,29 @@
     </div>
   </div>
 
+  <!-- ライセンス認証ロックオーバーレイ（ダブルロック保護） -->
+  <div id="oymLicenseLockOverlay" class="hidden" style="position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;">
+    <div style="width:100%;max-width:380px;background:#1e293b;padding:24px 20px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.45);">
+      <div style="font-size:38px;margin-bottom:6px;">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:18px;">親守り ライセンス確認</h2>
+      <div id="oymLockTargetName" style="font-size:12.5px;color:#93c5fd;font-weight:700;margin-bottom:10px;"></div>
+      <p id="oymLockMessage" style="font-size:14px;line-height:1.6;color:#e2e8f0;margin:0 0 18px;"></p>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <button type="button" onclick="retryActiveLicense()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:15px;">🔄 再確認する</button>
+        <button type="button" onclick="openSettingsFromLock()" style="width:100%;padding:11px;border:1px solid #64748b;border-radius:10px;background:transparent;color:#f8fafc;font-weight:700;font-size:14px;">⚙️ 接続設定をひらく</button>
+        <button type="button" id="oymLockSwitchBtn" class="hidden" onclick="switchToOtherProfileFromLock()" style="width:100%;padding:11px;border:none;border-radius:10px;background:#334155;color:#cbd5e1;font-weight:700;font-size:13.5px;">👤 別の見守り先へ切り替える</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
+    // ライセンス認証サーバー（ダブルロック保護）
+    const OYM_LICENSE_API_URL   = 'https://script.google.com/macros/s/AKfycbxJGWZe3qtgT7JcFjLW3iFllFjuH97EvlPyRgIL9OarATLTdQTYcWdQHY9hN-wz2_5p/exec';
+    const OYM_PRODUCT_ID        = 'OYM';
+    const OYM_LICENSE_CACHE_MS  = 7 * 24 * 60 * 60 * 1000; // 7日間キャッシュ
+
     // 旧バージョン互換キー
     const LEGACY_KEY_URL     = 'anshin_child_post_gas_url';
     const LEGACY_KEY_TOKEN   = 'anshin_child_post_token';
@@ -775,6 +805,111 @@
     let editingProfileId = ''; // モーダルで編集中（'__NEW__' なら新規追加）
     let dashboardData = null;
     let addKind = '安全';
+
+    /* ========== HTML側ダブルロック認証 ========== */
+    function hideLicenseLock() {
+      const ov = document.getElementById('oymLicenseLockOverlay');
+      if (ov) ov.classList.add('hidden');
+    }
+
+    function showLicenseLock(prof, msg) {
+      const ov = document.getElementById('oymLicenseLockOverlay');
+      const targetEl = document.getElementById('oymLockTargetName');
+      const msgEl = document.getElementById('oymLockMessage');
+      const swBtn = document.getElementById('oymLockSwitchBtn');
+      if (!ov || !msgEl) return;
+
+      targetEl.textContent = prof ? ('対象：' + getProfileDisplayName(prof)) : '';
+      msgEl.textContent = msg || 'ライセンス認証が必要です。';
+      if (profiles.length >= 2) {
+        swBtn.classList.remove('hidden');
+      } else {
+        swBtn.classList.add('hidden');
+      }
+      ov.classList.remove('hidden');
+    }
+
+    async function retryActiveLicense() {
+      const prof = getActiveProfile();
+      if (!prof) return;
+      const ok = await verifyProfileLicense(prof, true);
+      if (ok) {
+        showToast('✅ ライセンス認証を確認しました');
+        await loadDashboard(false, false, false);
+      }
+    }
+
+    function openSettingsFromLock() {
+      hideLicenseLock();
+      openSettings(false);
+    }
+
+    async function switchToOtherProfileFromLock() {
+      const other = profiles.find(p => p.id !== activeProfileId);
+      if (!other) return;
+      hideLicenseLock();
+      await switchProfile(other.id);
+    }
+
+    async function verifyProfileLicense(prof, forceRemote = false) {
+      if (!prof) {
+        hideLicenseLock();
+        return true;
+      }
+
+      const key = String(prof.licenseKey || '').trim().toUpperCase();
+      const sid = String(prof.sheetId || '').trim();
+
+      if (!key || !sid) {
+        showLicenseLock(
+          prof,
+          'ライセンスキーまたはシートIDが未登録です。最新のポストシートのQRコードを読み込むか、「接続設定をひらく」から入力してください。'
+        );
+        return false;
+      }
+
+      const verifiedAt = Number(prof.licVerifiedAt || 0);
+      const isCached = verifiedAt > 0;
+      if (!forceRemote && isCached && (Date.now() - verifiedAt) < OYM_LICENSE_CACHE_MS) {
+        hideLicenseLock();
+        return true;
+      }
+
+      try {
+        const q = new URLSearchParams({
+          action: 'verify',
+          key: key,
+          sheetId: sid,
+          sheetName: prof.sheetName || prof.label || '',
+          product: OYM_PRODUCT_ID,
+          source: 'html'
+        });
+        const res = await fetch(OYM_LICENSE_API_URL + '?' + q.toString());
+        const data = await res.json();
+
+        if (data && data.ok) {
+          prof.licenseKey = key;
+          prof.sheetId = sid;
+          prof.licVerifiedAt = Date.now();
+          saveProfilesToStorage();
+          hideLicenseLock();
+          return true;
+        }
+
+        prof.licVerifiedAt = 0;
+        saveProfilesToStorage();
+        showLicenseLock(prof, (data && data.message) || 'ライセンス認証に失敗しました。');
+        return false;
+      } catch (err) {
+        // 通信一時障害時は過去にこの端末で認証済みの正規ユーザーのみ継続許可
+        if (!forceRemote && isCached) {
+          hideLicenseLock();
+          return true;
+        }
+        showLicenseLock(prof, '認証サーバーへ接続できませんでした。通信環境をご確認のうえ再試行してください。');
+        return false;
+      }
+    }
 
     /* ========== プロファイル管理（移行・保存・取得） ========== */
     function loadProfilesFromStorage() {
@@ -797,7 +932,10 @@
             token: oldToken,
             label: '',
             sheetName: (localStorage.getItem(LEGACY_KEY_SHEET) || '').trim(),
-            parentVaultName: (localStorage.getItem(LEGACY_KEY_PARTNER) || '').trim()
+            parentVaultName: (localStorage.getItem(LEGACY_KEY_PARTNER) || '').trim(),
+            licenseKey: '',
+            sheetId: '',
+            licVerifiedAt: 0
           };
           list = [migrated];
           localStorage.setItem(KEY_PROFILES, JSON.stringify(list));
@@ -840,12 +978,18 @@
       return '見守り先 ' + ((idx !== undefined ? idx : profiles.indexOf(p)) + 1);
     }
 
-    function upsertProfileFromQr(url, token) {
+    function upsertProfileFromQr(url, token, key, sid) {
       const cleanUrl = url.trim();
       const cleanToken = token.trim();
+      const cleanKey = String(key || '').trim().toUpperCase();
+      const cleanSid = String(sid || '').trim();
+
       const existing = profiles.find(p => p.url === cleanUrl);
       if (existing) {
         existing.token = cleanToken;
+        if (cleanKey) existing.licenseKey = cleanKey;
+        if (cleanSid) existing.sheetId = cleanSid;
+        existing.licVerifiedAt = 0; // QR再読込時は再検証
         activeProfileId = existing.id;
       } else {
         const added = {
@@ -854,7 +998,10 @@
           token: cleanToken,
           label: '',
           sheetName: '',
-          parentVaultName: ''
+          parentVaultName: '',
+          licenseKey: cleanKey,
+          sheetId: cleanSid,
+          licVerifiedAt: 0
         };
         profiles.push(added);
         activeProfileId = added.id;
@@ -870,10 +1017,12 @@
       const params = new URLSearchParams(window.location.search);
       const qUrl = params.get('url');
       const qToken = params.get('token');
+      const qKey = params.get('key');
+      const qSid = params.get('sid');
 
       // QRコード・接続URL経由でのワンタップ追加／更新（読み込み後URLから消去）
       if (qUrl && qToken) {
-        upsertProfileFromQr(qUrl, qToken);
+        upsertProfileFromQr(qUrl, qToken, qKey, qSid);
         history.replaceState(null, '', window.location.pathname);
         fromQr = true;
       }
@@ -1024,7 +1173,14 @@
         } catch (e) {
           throw new Error('通信結果の解析に失敗しました（GASのアクセス権限「全員」を確認してください）');
         }
-        if (!data.ok) throw new Error(data.error || '処理に失敗しました');
+        if (!data.ok) {
+          if (data.licenseError && !isBackground) {
+            prof.licVerifiedAt = 0;
+            saveProfilesToStorage();
+            showLicenseLock(prof, data.error);
+          }
+          throw new Error(data.error || '処理に失敗しました');
+        }
 
         // プロファイルのシート名・親金庫名を最新化
         let metaChanged = false;
@@ -1060,6 +1216,13 @@
       if (!prof) {
         renderWireStatus('off', '', '');
         openSettings(true);
+        return null;
+      }
+
+      // ダブルロック認証チェック
+      const licOk = await verifyProfileLicense(prof, fromQr);
+      if (!licOk) {
+        if (throwOnError) throw new Error('ライセンス認証エラー');
         return null;
       }
 
@@ -1549,6 +1712,8 @@
         document.getElementById('cfgLabel').value = prof.label || '';
         document.getElementById('cfgUrl').value = prof.url || '';
         document.getElementById('cfgToken').value = prof.token || '';
+        document.getElementById('cfgLicenseKey').value = prof.licenseKey || '';
+        document.getElementById('cfgSheetId').value = prof.sheetId || '';
         delBtn.classList.remove('hidden');
 
         // シート設定欄は現在表示中のアクティブプロファイル編集中のみ表示
@@ -1562,6 +1727,8 @@
         document.getElementById('cfgLabel').value = '';
         document.getElementById('cfgUrl').value = '';
         document.getElementById('cfgToken').value = '';
+        document.getElementById('cfgLicenseKey').value = '';
+        document.getElementById('cfgSheetId').value = '';
         delBtn.classList.add('hidden');
         sheetBlock.classList.add('hidden');
       }
@@ -1585,10 +1752,12 @@
     }
 
     async function saveSettings() {
-      const label = document.getElementById('cfgLabel').value.trim();
-      const url   = document.getElementById('cfgUrl').value.trim();
-      const token = document.getElementById('cfgToken').value.trim();
-      const st    = document.getElementById('cfgStatus');
+      const label      = document.getElementById('cfgLabel').value.trim();
+      const url        = document.getElementById('cfgUrl').value.trim();
+      const token      = document.getElementById('cfgToken').value.trim();
+      const licenseKey = document.getElementById('cfgLicenseKey').value.trim().toUpperCase();
+      const sheetId    = document.getElementById('cfgSheetId').value.trim();
+      const st         = document.getElementById('cfgStatus');
 
       if (!url || !token) {
         st.style.color = '#c5221f';
@@ -1602,6 +1771,9 @@
         if (dup) {
           dup.label = label || dup.label;
           dup.token = token;
+          if (licenseKey) dup.licenseKey = licenseKey;
+          if (sheetId) dup.sheetId = sheetId;
+          dup.licVerifiedAt = 0;
           target = dup;
         } else {
           target = {
@@ -1610,7 +1782,10 @@
             token,
             label,
             sheetName: '',
-            parentVaultName: ''
+            parentVaultName: '',
+            licenseKey,
+            sheetId,
+            licVerifiedAt: 0
           };
           profiles.push(target);
         }
@@ -1621,6 +1796,9 @@
         target.label = label;
         target.url = url;
         target.token = token;
+        target.licenseKey = licenseKey;
+        target.sheetId = sheetId;
+        target.licVerifiedAt = 0;
         if (urlChanged) {
           target.sheetName = '';
           target.parentVaultName = '';
@@ -1634,10 +1812,10 @@
       updateBulkUi();
 
       st.style.color = '#374151';
-      st.textContent = '接続テスト中…';
+      st.textContent = 'ライセンス・接続テスト中…';
 
       try {
-        const data = await loadDashboard(true, false, false);
+        const data = await loadDashboard(true, true, false);
         const sName = (data && data.sheetName) ? `「${data.sheetName}」` : 'ポストシート';
         const pName = (data && data.control && data.control.parentVaultName) ? ` ⇄「${data.control.parentVaultName}」` : '';
         st.style.color = '#1e4620';
